@@ -9,6 +9,11 @@ import totelumarpinades.registries.api.CommandSpec;
 import totelumarpinades.registries.api.PlayerRef;
 
 import java.util.List;
+//? if >=26.4 {
+/*import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
+*///?}
 //? if >=1.21.11 {
 /*import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -21,13 +26,28 @@ final class ServerCommands {
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         for (CommandSpec spec : CommandSpec.all()) {
             dispatcher.register(Commands.literal(spec.name())
+                    //? if >=26.4 {
+                    /*.requires(allowed(spec.permission()))
+                    *///?} else {
                     .requires(source -> allowed(source, spec.permission()))
+                    //?}
                     .executes(c -> run(spec, c.getSource(), ""))
+                    //? if >=26.4 {
+                    /*.then(Commands.argument("args", StringArgument.greedyString())
+                    *///?} else {
                     .then(Commands.argument("args", StringArgumentType.greedyString())
+                    //?}
                             .executes(c -> run(spec, c.getSource(), StringArgumentType.getString(c, "args")))));
         }
     }
 
+    //? if >=26.4 {
+    /*// From 26.4 the game rebuilds the command tree and only accepts its own permission checks and argument types.
+    private static PermissionProviderCheck<CommandSourceStack> allowed(int level) {
+        return new PermissionProviderCheck<>(level == 0 ? PermissionCheck.AlwaysPass.INSTANCE
+                : new PermissionCheck.Require(new Permission.HasCommandLevel(PermissionLevel.byId(level))));
+    }
+    *///?} else {
     private static boolean allowed(CommandSourceStack source, int level) {
         //? if >=1.21.11 {
         /*return level == 0 || source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(level)));
@@ -35,6 +55,7 @@ final class ServerCommands {
         return source.hasPermission(level);
         //?}
     }
+    //?}
 
     private static int run(CommandSpec spec, CommandSourceStack source, String args) {
         boolean[] failed = {false};

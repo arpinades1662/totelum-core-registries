@@ -271,6 +271,20 @@ class ModPlugin : Plugin<Project> {
         val unida = layout.buildDirectory.dir("sourcesSets/main")
         main.java.destinationDirectory.set(unida)
         main.output.setResourcesDir(unida)
+        // processResources borra lo que no es suyo: si escribiera ahí se llevaría las clases ya compiladas.
+        // Por eso los recursos se preparan aparte y se unen al acabar de compilar.
+        val recursos = layout.buildDirectory.dir("recursos/main")
+        val procesar = tasks.named<ProcessResources>("processResources") { destinationDir = recursos.get().asFile }
+        tasks.named<JavaCompile>("compileJava") {
+            inputs.files(procesar).withPropertyName("recursosUnidos")
+            doLast {
+                val origen = recursos.get().asFile
+                val destino = unida.get().asFile
+                destino.walkTopDown().filter { it.isFile && it.extension != "class" && !origen.resolve(it.relativeTo(destino)).exists() }
+                    .toList().forEach { it.delete() }
+                origen.copyRecursively(destino, overwrite = true)
+            }
+        }
 
         val minecraft = extensions.getByType<MinecraftExtensionForProject>()
         val fg = extensions.getByType<ForgeGradleExtensionForProject>()
@@ -289,6 +303,8 @@ class ModPlugin : Plugin<Project> {
                 workingDir.set(layout.projectDirectory.dir("run/$lado"))
                 if (lado == "server") args("--nogui")
                 if (n.conMixins) args("-mixin.config=$config")
+                // El BootstrapLauncher de 1.17 y 1.18 no exporta su paquete y el lanzador de ForgeGradle no puede abrirlo.
+                if (!n.menorQue("1.17") && n.menorQue("1.19")) jvmArgs("--add-exports=cpw.mods.bootstraplauncher/cpw.mods.bootstraplauncher=ALL-UNNAMED")
                 mods { register(n.id) { source(main) } }
             }
         }

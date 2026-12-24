@@ -50,13 +50,17 @@ class Nodo(project: Project) {
         "web" to mod["web"].orEmpty(),
         "grupo" to mod.getValue("grupo"),
         "mc" to mc,
-        "mc_maven" to "[${compatibles.first()},${compatibles.last()}]",
+        // Forge y NeoForge antiguos no aceptan [1.19.2,1.19.2]: una sola versión se escribe [1.19.2].
+        "mc_maven" to if (compatibles.size == 1) "[${compatibles.first()}]" else "[${compatibles.first()},${compatibles.last()}]",
         "mc_fabric" to compatibles.joinToString("\", \""),
         "java" to java.toString(),
-        "java_mixin" to "JAVA_${minOf(bytecode, 21)}",
+        // Forge 1.20.6 usa Java 21 con Mixin 0.8.5, que no conoce ese nivel.
+        "java_mixin" to if (esForge && mc == "1.20.6") "JAVA_17" else "JAVA_${minOf(bytecode, 21)}",
         "java_minimo" to bytecode.toString(),
         "fabric_loader" to version["fabric.loader"].orEmpty(),
         "fabric_api" to version["fabric.api"].orEmpty(),
+        // Fabric API se llamaba "fabric" hasta 1.17.
+        "fabric_api_id" to if (menorQue("1.18")) "fabric" else "fabric-api",
         "neoforge" to version["neoforge"].orEmpty(),
     )
 }

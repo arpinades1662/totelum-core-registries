@@ -1,0 +1,273 @@
+package totelumarpinades.registries.impl;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import totelumarpinades.registries.api.Channel;
+import totelumarpinades.registries.api.Totelum;
+
+//? if fabric {
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+//?}
+//? if fabric && <1.20.5 {
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+//?}
+//? if fabric && >=1.20.5 {
+/*import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+*///?}
+//? if (fabric && >=1.20.5) || neoforge {
+/*import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+*///?}
+//? if (fabric || neoforge) && >=1.20.5 {
+/*import net.minecraft.network.codec.StreamCodec;
+*///?}
+//? if neoforge {
+/*import net.neoforged.neoforge.network.PacketDistributor;
+*///?}
+//? if neoforge && <1.20.5 {
+/*import net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent;
+*///?}
+//? if neoforge && >=1.20.5 {
+/*import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+*///?}
+//? if forge && <1.17 {
+/*import net.minecraftforge.fml.network.NetworkEvent;
+import net.minecraftforge.fml.network.NetworkRegistry;
+import net.minecraftforge.fml.network.PacketDistributor;
+import net.minecraftforge.fml.network.simple.SimpleChannel;
+*///?}
+//? if forge && >=1.17 && <1.18 {
+/*import net.minecraftforge.fmllegacy.network.NetworkEvent;
+import net.minecraftforge.fmllegacy.network.NetworkRegistry;
+import net.minecraftforge.fmllegacy.network.PacketDistributor;
+import net.minecraftforge.fmllegacy.network.simple.SimpleChannel;
+*///?}
+//? if forge && >=1.18 && <1.20.2 {
+/*import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+*///?}
+//? if forge && >=1.20.2 {
+/*import net.minecraftforge.event.network.CustomPayloadEvent;
+import net.minecraftforge.network.ChannelBuilder;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.SimpleChannel;
+*///?}
+//? if forge && <1.20.2 {
+/*import java.util.function.Supplier;
+*///?}
+
+/** One physical packet per direction; {@link Channel} shares it between all the mods. */
+final class Network {
+    static final ResourceLocation ID = Ids.of(Totelum.ID + ":main");
+
+    private Network() {
+    }
+
+    private static byte[] read(FriendlyByteBuf buf) {
+        byte[] data = new byte[buf.readableBytes()];
+        buf.readBytes(data);
+        return data;
+    }
+
+    //? if (fabric && >=1.20.5) || neoforge {
+    /*static final class Payload implements CustomPacketPayload {
+        //? if >=1.20.5 {
+        /^static final Type<Payload> TYPE = new Type<>(ID);
+        static final StreamCodec<FriendlyByteBuf, Payload> CODEC =
+                StreamCodec.of((buf, p) -> buf.writeBytes(p.data), buf -> new Payload(read(buf)));
+        ^///?}
+        final byte[] data;
+
+        Payload(byte[] data) {
+            this.data = data;
+        }
+
+        //? if >=1.20.5 {
+        /^@Override
+        public Type<Payload> type() {
+            return TYPE;
+        }
+        ^///?} else {
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeBytes(data);
+        }
+
+        @Override
+        public ResourceLocation id() {
+            return ID;
+        }
+        //?}
+    }
+    *///?}
+
+    // ------------------------------------------------------------------ Fabric
+    //? if fabric && >=1.20.5 {
+    /*static void init() {
+        //? if >=26.1 {
+        /^PayloadTypeRegistry.serverboundPlay().register(Payload.TYPE, Payload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payload.TYPE, Payload.CODEC);
+        ^///?} else {
+        PayloadTypeRegistry.playC2S().register(Payload.TYPE, Payload.CODEC);
+        PayloadTypeRegistry.playS2C().register(Payload.TYPE, Payload.CODEC);
+        //?}
+        ServerPlayNetworking.registerGlobalReceiver(Payload.TYPE,
+                (payload, context) -> Channel.receiveOnServer(new PlayerImpl(context.player()), payload.data));
+    }
+
+    static void initClient() {
+        ClientPlayNetworking.registerGlobalReceiver(Payload.TYPE, (payload, context) -> Channel.receiveOnClient(payload.data));
+    }
+
+    static void toServer(byte[] data) {
+        ClientPlayNetworking.send(new Payload(data));
+    }
+
+    static void toPlayer(ServerPlayer player, byte[] data) {
+        ServerPlayNetworking.send(player, new Payload(data));
+    }
+    *///?}
+    //? if fabric && <1.20.5 {
+    static void init() {
+        ServerPlayNetworking.registerGlobalReceiver(ID, (server, player, handler, buf, sender) -> {
+            byte[] data = read(buf);
+            server.execute(() -> Channel.receiveOnServer(new PlayerImpl(player), data));
+        });
+    }
+
+    static void initClient() {
+        ClientPlayNetworking.registerGlobalReceiver(ID, (client, handler, buf, sender) -> {
+            byte[] data = read(buf);
+            client.execute(() -> Channel.receiveOnClient(data));
+        });
+    }
+
+    private static FriendlyByteBuf wrap(byte[] data) {
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeBytes(data);
+        return buf;
+    }
+
+    static void toServer(byte[] data) {
+        ClientPlayNetworking.send(ID, wrap(data));
+    }
+
+    static void toPlayer(ServerPlayer player, byte[] data) {
+        ServerPlayNetworking.send(player, ID, wrap(data));
+    }
+    //?}
+
+    // ---------------------------------------------------------------- NeoForge
+    //? if neoforge && >=1.20.5 {
+    /*static void onPayloads(RegisterPayloadHandlersEvent event) {
+        //? if >=1.21.7 {
+        /^// With a single handler, these versions leave the client without one.
+        event.registrar("1").playBidirectional(Payload.TYPE, Payload.CODEC, Network::handle, Network::handle);
+        ^///?} else {
+        event.registrar("1").playBidirectional(Payload.TYPE, Payload.CODEC, Network::handle);
+        //?}
+    }
+
+    private static void handle(Payload payload, IPayloadContext context) {
+        if (context.flow().isServerbound()) Channel.receiveOnServer(new PlayerImpl(context.player()), payload.data);
+        else Channel.receiveOnClient(payload.data);
+    }
+
+    static void toServer(byte[] data) {
+        //? if >=1.21.7 {
+        /^net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new Payload(data));
+        ^///?} else {
+        PacketDistributor.sendToServer(new Payload(data));
+        //?}
+    }
+
+    static void toPlayer(ServerPlayer player, byte[] data) {
+        PacketDistributor.sendToPlayer(player, new Payload(data));
+    }
+    *///?}
+    //? if neoforge && <1.20.5 {
+    /*static void onPayloads(RegisterPayloadHandlerEvent event) {
+        event.registrar(Totelum.ID).versioned("1").play(ID, buf -> new Payload(read(buf)), handlers -> handlers
+                .server((payload, context) -> context.workHandler().execute(() -> context.player()
+                        .ifPresent(p -> Channel.receiveOnServer(new PlayerImpl(p), payload.data))))
+                .client((payload, context) -> context.workHandler().execute(() -> Channel.receiveOnClient(payload.data))));
+    }
+
+    static void toServer(byte[] data) {
+        PacketDistributor.SERVER.noArg().send(new Payload(data));
+    }
+
+    static void toPlayer(ServerPlayer player, byte[] data) {
+        PacketDistributor.PLAYER.with(player).send(new Payload(data));
+    }
+    *///?}
+
+    // ------------------------------------------------------------------- Forge
+    //? if forge {
+    /*static final class Message {
+        final byte[] data;
+
+        Message(byte[] data) {
+            this.data = data;
+        }
+
+        static void write(Message m, FriendlyByteBuf buf) {
+            buf.writeBytes(m.data);
+        }
+
+        static Message decode(FriendlyByteBuf buf) {
+            return new Message(read(buf));
+        }
+    }
+    *///?}
+    //? if forge && >=1.20.2 {
+    /*private static final SimpleChannel CHANNEL = ChannelBuilder.named(ID).networkProtocolVersion(1).simpleChannel();
+
+    static void init() {
+        CHANNEL.messageBuilder(Message.class, 0).encoder(Message::write).decoder(Message::decode)
+                .consumerMainThread(Network::handle).add();
+    }
+
+    private static void handle(Message m, CustomPayloadEvent.Context context) {
+        if (context.isServerSide()) Channel.receiveOnServer(new PlayerImpl(context.getSender()), m.data);
+        else Channel.receiveOnClient(m.data);
+    }
+
+    static void toServer(byte[] data) {
+        CHANNEL.send(new Message(data), PacketDistributor.SERVER.noArg());
+    }
+
+    static void toPlayer(ServerPlayer player, byte[] data) {
+        CHANNEL.send(new Message(data), PacketDistributor.PLAYER.with(player));
+    }
+    *///?}
+    //? if forge && <1.20.2 {
+    /*private static final SimpleChannel CHANNEL =
+            NetworkRegistry.newSimpleChannel(ID, () -> "1", "1"::equals, "1"::equals);
+
+    static void init() {
+        CHANNEL.registerMessage(0, Message.class, Message::write, Message::decode, Network::handle);
+    }
+
+    private static void handle(Message m, Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context context = supplier.get();
+        context.enqueueWork(() -> {
+            if (context.getSender() != null) Channel.receiveOnServer(new PlayerImpl(context.getSender()), m.data);
+            else Channel.receiveOnClient(m.data);
+        });
+        context.setPacketHandled(true);
+    }
+
+    static void toServer(byte[] data) {
+        CHANNEL.sendToServer(new Message(data));
+    }
+
+    static void toPlayer(ServerPlayer player, byte[] data) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Message(data));
+    }
+    *///?}
+}

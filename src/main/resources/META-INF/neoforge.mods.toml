@@ -1,0 +1,19 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "${licencia}"
+
+[[mods]]
+modId = "${id}"
+version = "${version}"
+displayName = "${nombre}"
+authors = "${autor}"
+displayURL = "${web}"
+description = "${descripcion}"
+logoFile = "assets/${id}/icon.png"
+
+[[dependencies.${id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${mc_maven}"
+ordering = "NONE"
+side = "BOTH"

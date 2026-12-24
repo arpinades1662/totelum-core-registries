@@ -1,0 +1,85 @@
+package totelumarpinades.registries.impl;
+
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistryEntry;
+import totelumarpinades.registries.api.Entry;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/** Keeps the registrations until Forge opens each registry. */
+public final class Registrar {
+    /** Names that Forge used in 1.12.2 and their modern ones. */
+    private static final Map<String, String> MODERN = new HashMap<>();
+
+    static {
+        MODERN.put("minecraft:items", "minecraft:item");
+        MODERN.put("minecraft:blocks", "minecraft:block");
+        MODERN.put("minecraft:soundevents", "minecraft:sound_event");
+        MODERN.put("minecraft:potions", "minecraft:mob_effect");
+        MODERN.put("minecraft:potiontypes", "minecraft:potion");
+        MODERN.put("minecraft:enchantments", "minecraft:enchantment");
+        MODERN.put("minecraft:biomes", "minecraft:worldgen/biome");
+        MODERN.put("minecraft:entities", "minecraft:entity_type");
+        MODERN.put("minecraft:villagerprofessions", "minecraft:villager_profession");
+    }
+
+    private static final class Pending<T> {
+        final Entry<T> entry;
+        final Supplier<? extends T> factory;
+
+        Pending(Entry<T> entry, Supplier<? extends T> factory) {
+            this.entry = entry;
+            this.factory = factory;
+        }
+    }
+
+    private static final Map<String, List<Pending<?>>> QUEUE = new LinkedHashMap<>();
+
+    static synchronized <T> void add(Entry<T> entry, Supplier<? extends T> factory) {
+        QUEUE.computeIfAbsent(entry.registry(), k -> new ArrayList<>()).add(new Pending<>(entry, factory));
+    }
+
+    private static final Map<String, List<Object>> DONE = new HashMap<>();
+
+    static List<Object> registered(String registry) {
+        return DONE.getOrDefault(registry, new ArrayList<>());
+    }
+
+    static synchronized List<String> forgotten() {
+        List<String> names = new ArrayList<>();
+        QUEUE.values().forEach(l -> l.forEach(p -> names.add(p.entry.toString())));
+        return names;
+    }
+
+    private static synchronized List<Pending<?>> take(String registry) {
+        List<Pending<?>> list = QUEUE.remove(registry);
+        return list == null ? new ArrayList<>() : list;
+    }
+
+    // Raw on purpose: that way Forge sends the event of every registry.
+    @SuppressWarnings("rawtypes")
+    @SubscribeEvent
+    public void onRegister(RegistryEvent.Register event) {
+        String name = event.getName().toString();
+        for (Pending<?> p : take(MODERN.getOrDefault(name, name))) register(event.getRegistry(), p);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <T> void register(IForgeRegistry registry, Pending<T> p) {
+        T object = p.factory.get();
+        if (object == null) throw new NullPointerException("The factory of " + p.entry + " returned null");
+        IForgeRegistryEntry entry = (IForgeRegistryEntry) object;
+        entry.setRegistryName(new ResourceLocation(p.entry.id()));
+        registry.register(entry);
+        DONE.computeIfAbsent(p.entry.registry(), k -> new ArrayList<>()).add(object);
+        p.entry.bind(object);
+    }
+}

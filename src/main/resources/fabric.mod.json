@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${nombre}",
+  "description": "${descripcion}",
+  "authors": ["${autor}"],
+  "contact": { "homepage": "${web}" },
+  "license": "${licencia}",
+  "icon": "assets/${id}/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["${grupo}.impl.FabricEntry"],
+    "client": ["${grupo}.impl.FabricClientEntry"]
+  },
+  "depends": {
+    "fabricloader": ">=${fabric_loader}",
+    "fabric-api": "*",
+    "minecraft": ["${mc_fabric}"],
+    "java": ">=${java_minimo}"
+  }
+}

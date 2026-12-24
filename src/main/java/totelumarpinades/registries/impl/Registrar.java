@@ -13,6 +13,9 @@ import java.util.function.Supplier;
 /*import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModContainer;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 import net.minecraftforge.registries.RegistryManager;
@@ -94,6 +97,17 @@ final class Registrar {
     }
     *///?}
 
+    //? if forge && <1.17 {
+    /*private static void activate(ModContainer mod, Object extension) {
+        ModLoadingContext.get().setActiveContainer(mod, extension);
+    }
+    *///?}
+    //? if forge && >=1.17 && <1.19 {
+    /*private static void activate(ModContainer mod, Object extension) {
+        ModLoadingContext.get().setActiveContainer(mod);
+    }
+    *///?}
+
     //? if forge && <1.19 {
     /*static final class Listener {
         // Raw on purpose: that way Forge sends the event of every registry.
@@ -101,7 +115,7 @@ final class Registrar {
         @SubscribeEvent
         public void onRegister(RegistryEvent.Register event) {
             String name = event.getName().toString();
-            for (Pending<?> p : take(name)) register(event.getRegistry(), p);
+            for (Pending<?> p : take(name)) owned(event.getRegistry(), p);
             if (!name.equals("minecraft:item")) return;
             // Registries that Forge does not manage have no event of their own.
             List<String> vanillaOnly = new ArrayList<>();
@@ -111,6 +125,20 @@ final class Registrar {
                 }
             }
             for (String id : vanillaOnly) take(id).forEach(Registrar::vanilla);
+        }
+
+        // Forge blames the active mod for each name: it has to be the owner of the entry, not this library.
+        @SuppressWarnings("rawtypes")
+        private static void owned(IForgeRegistry registry, Pending<?> p) {
+            ModContainer before = ModLoadingContext.get().getActiveContainer();
+            Object extension = ModLoadingContext.get().extension();
+            ModContainer owner = ModList.get().getModContainerById(new ResourceLocation(p.entry.id()).getNamespace()).orElse(null);
+            if (owner != null) activate(owner, null);
+            try {
+                register(registry, p);
+            } finally {
+                activate(before, extension);
+            }
         }
 
         @SuppressWarnings({"unchecked", "rawtypes"})

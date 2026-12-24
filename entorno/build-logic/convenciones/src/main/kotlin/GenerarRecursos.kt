@@ -31,8 +31,16 @@ abstract class GenerarRecursos : DefaultTask() {
         val pack = linkedMapOf<String, Any>("description" to nombre.get())
         if (r[0] >= 65) {
             // 1.21.9+ describe un intervalo; el mod sirve recursos y datos con el mismo archivo.
-            pack["min_format"] = r
-            pack["max_format"] = maxOf(r, d, compareBy<List<Int>>({ it[0] }, { it[1] }))
+            val hasta = maxOf(r, d, compareBy<List<Int>>({ it[0] }, { it[1] }))
+            // Minecraft lo comprueba como recursos (campos viejos prohibidos si empieza en 65 o más) y como datos
+            // (obligatorios si empieza en 81 o menos). En 1.21.9 a 1.21.11 solo cumple las dos cosas empezando en 64.
+            val desde = if (r[0] <= 81) listOf(64, 0) else r
+            if (r[0] <= 81) {
+                pack["pack_format"] = r[0]
+                pack["supported_formats"] = listOf(desde[0], hasta[0])
+            }
+            pack["min_format"] = desde
+            pack["max_format"] = hasta
         } else {
             pack["pack_format"] = r[0]
         }

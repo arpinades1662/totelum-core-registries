@@ -10,6 +10,7 @@ authors = "${autor}"
 displayURL = "${web}"
 description = "${descripcion}"
 logoFile = "assets/${id}/icon.png"
+iconFile = "assets/${id}/icon.png"
 
 [[dependencies.${id}]]
 modId = "minecraft"

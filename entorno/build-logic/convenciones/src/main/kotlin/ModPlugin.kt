@@ -181,7 +181,7 @@ class ModPlugin : Plugin<Project> {
             from(generar)
 
             val plantillas = listOf(
-                "fabric.mod.json", "mcmod.info", "META-INF/mods.toml", "META-INF/neoforge.mods.toml", "*.mixins.json"
+                "fabric.mod.json", "mcmod.info", "version.properties", "META-INF/mods.toml", "META-INF/neoforge.mods.toml", "*.mixins.json"
             )
             filesMatching(plantillas) { expand(variables) }
             if (!n.conRefmap) filesMatching("*.mixins.json") { filter { l: String -> if (l.contains("\"refmap\"")) "" else l } }

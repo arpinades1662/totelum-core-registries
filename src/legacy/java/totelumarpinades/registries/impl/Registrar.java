@@ -2,6 +2,8 @@ package totelumarpinades.registries.impl;
 
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
@@ -69,7 +71,21 @@ public final class Registrar {
     @SubscribeEvent
     public void onRegister(RegistryEvent.Register event) {
         String name = event.getName().toString();
-        for (Pending<?> p : take(MODERN.getOrDefault(name, name))) register(event.getRegistry(), p);
+        for (Pending<?> p : take(MODERN.getOrDefault(name, name))) owned(event.getRegistry(), p);
+    }
+
+    /** Forge blames the active mod for each name: it has to be the owner of the entry, not this library. */
+    @SuppressWarnings("rawtypes")
+    private static void owned(IForgeRegistry registry, Pending<?> p) {
+        Loader loader = Loader.instance();
+        ModContainer before = loader.activeModContainer();
+        ModContainer owner = loader.getIndexedModList().get(p.entry.id().split(":")[0]);
+        if (owner != null) loader.setActiveModContainer(owner);
+        try {
+            register(registry, p);
+        } finally {
+            loader.setActiveModContainer(before);
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

@@ -80,15 +80,26 @@ public final class HostScreen extends Screen {
     }
     *///?}
 
+    //? if >=26.3 {
+    /*// Minecraft counts the buttons from 1 since 26.3: left, middle, right. UiScreen keeps 0 left, 1 right, 2 middle.
+    private static int button(int raw) {
+        return raw == 1 ? 0 : raw == 3 ? 1 : raw == 2 ? 2 : raw - 1;
+    }
+    *///?} elif >=1.21.9 {
+    /*private static int button(int raw) {
+        return raw;
+    }
+    *///?}
+
     //? if >=1.21.9 {
     /*@Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        return ui.click(e.x(), e.y(), e.button());
+        return ui.click(e.x(), e.y(), button(e.button()));
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
-        return ui.drag(e.x(), e.y(), e.button(), dx, dy);
+        return ui.drag(e.x(), e.y(), button(e.button()), dx, dy);
     }
     *///?} else {
     @Override

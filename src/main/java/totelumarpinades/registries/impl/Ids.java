@@ -42,6 +42,32 @@ public final class Ids {
         return (Registry<Object>) found;
     }
 
+    /** Something from a registry, or null if this version does not have it. */
+    public static Object find(String registry, String id) {
+        Registry<Object> all = registry(registry);
+        ResourceLocation key = of(id);
+        // Some registries answer with a default value instead of null.
+        //? if >=1.17 {
+        if (!all.containsKey(key)) return null;
+        //?} else {
+        /*// In 1.16.5 containsKey only exists on the client.
+        if (!all.getOptional(key).isPresent()) return null;
+        *///?}
+        //? if >=1.21.2 {
+        /*return all.getValue(key);
+        *///?} else {
+        return all.get(key);
+        //?}
+    }
+
+    public static String ofEntity(net.minecraft.world.entity.EntityType<?> type) {
+        //? if >=1.19.3 {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(type).toString();
+        //?} else {
+        /*return Registry.ENTITY_TYPE.getKey(type).toString();
+        *///?}
+    }
+
     public static String ofBlock(net.minecraft.world.level.block.Block block) {
         //? if >=1.19.3 {
         return BuiltInRegistries.BLOCK.getKey(block).toString();

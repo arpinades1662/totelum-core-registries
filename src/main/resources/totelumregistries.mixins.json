@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "${grupo}.mixin",
+  "compatibilityLevel": "${java_mixin}",
+  "refmap": "${id}.refmap.json",
+  "mixins": ["LivingEntityMixin", "BlockItemMixin"],
+  "client": [@cliente@],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

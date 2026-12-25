@@ -7,6 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import totelumarpinades.registries.api.BlockSpec;
 import totelumarpinades.registries.api.Entry;
+import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.ItemSpec;
 import totelumarpinades.registries.api.Platform;
 import totelumarpinades.registries.api.TabSpec;
@@ -59,6 +60,11 @@ public final class BridgeImpl implements Bridge {
     @Override
     public void createTab(TabSpec spec) {
         Tabs.create(spec);
+    }
+
+    @Override
+    public ItemRef newStack(String id, int count) {
+        return ItemImpl.create(id, count);
     }
 
     @Override

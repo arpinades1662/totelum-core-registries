@@ -1,0 +1,57 @@
+package totelumarpinades.registries.impl;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import totelumarpinades.registries.api.EntityEvents;
+
+//? if >=1.19.4 {
+import net.minecraft.tags.DamageTypeTags;
+//?}
+//? if >=1.21.11 {
+/*import net.minecraft.world.level.gamerules.GameRules;
+*///?} else {
+import net.minecraft.world.level.GameRules;
+//?}
+
+/** Called from LivingEntityMixin. */
+public final class EntityHooks {
+    private EntityHooks() {
+    }
+
+    private static boolean onServer(LivingEntity e) {
+        return !WorldImpl.of(e).isClientSide();
+    }
+
+    public static void tick(LivingEntity e) {
+        if (onServer(e) && EntityEvents.ticks(Ids.ofEntity(e.getType()))) EntityEvents.fireTick(new EntityImpl(e));
+    }
+
+    public static float hurt(LivingEntity e, DamageSource s, float amount) {
+        if (amount <= 0 || !onServer(e) || !EntityEvents.hurts(Ids.ofEntity(e.getType()))) return amount;
+        String id = s.getMsgId();
+        boolean magic = id.equals("magic") || id.equals("indirectMagic") || id.equals("sonic_boom") || id.equals("dragonBreath");
+        //? if >=1.19.4 {
+        boolean fire = s.is(DamageTypeTags.IS_FIRE), projectile = s.is(DamageTypeTags.IS_PROJECTILE);
+        //?} else {
+        /*boolean fire = s.isFire(), projectile = s.isProjectile();
+        *///?}
+        return EntityEvents.fireHurt(new EntityImpl(e), new EntityEvents.Hit(EntityImpl.orNull(s.getEntity()), fire, projectile, magic, id.equals("lightningBolt")), amount);
+    }
+
+    public static void die(LivingEntity e, DamageSource s) {
+        if (onServer(e)) EntityEvents.fireDeath(new EntityImpl(e), EntityImpl.orNull(s.getEntity()));
+    }
+
+    public static boolean drops(LivingEntity e) {
+        return onServer(e) && dropsAllowed((ServerLevel) WorldImpl.of(e)) && EntityEvents.fireDrops(new EntityImpl(e));
+    }
+
+    private static boolean dropsAllowed(ServerLevel level) {
+        //? if >=1.21.11 {
+        /*return level.getGameRules().get(GameRules.MOB_DROPS);
+        *///?} else {
+        return level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT);
+        //?}
+    }
+}

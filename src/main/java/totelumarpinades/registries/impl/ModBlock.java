@@ -28,7 +28,7 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.resources.ResourceKey;
 *///?}
 
-final class ModBlock extends Block {
+public final class ModBlock extends Block {
     private final BlockSpec spec;
 
     ModBlock(BlockSpec spec) {
@@ -99,6 +99,11 @@ final class ModBlock extends Block {
         }
     }
     *///?}
+
+    /** Something happens when a player uses it. */
+    public boolean isUsable() {
+        return spec.use() != null;
+    }
 
     private InteractionResult click(Level level, BlockPos pos, BlockState state, Player player) {
         if (spec.use() == null) return InteractionResult.PASS;

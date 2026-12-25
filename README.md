@@ -39,22 +39,27 @@ public final class MyMod {
 |---|---|
 | Items, food, blocks, creative tabs, sounds | `mod.item`, `mod.block`, `mod.tab`, `mod.sound` |
 | Any other registry | `mod.register(RegistryIds.X, name, factory)` with native objects |
-| Events | `Events`: server started, stopping and tick; player join and leave; block break |
+| Events | `Events`: server started, stopping and tick; player join and leave; block break and place |
 | Commands | `mod.command(name).permission(level).runs(...)` |
 | Networking | `mod.channel(name)`, both directions, always on the game thread |
 | Configs | `mod.config(name)`: commented file that repairs wrong values |
+| Client: keys, HUD, screens, sounds, textures | `Client.key`, `Client.HUD`, `Client.open(UiScreen)`, `Client.sound`, `Client.texture` |
+| Items drawn with their own mesh | `Client.mesh(item, mesh)` |
+| Held items: zoom, buttons, crosshair, movement, arms | `Client.control(HeldControl)` |
+| Item data and player inventory | `ItemRef.data` / `setData`, `PlayerRef.countItems`, `takeItems`, `give` |
+| Entities: tick, damage, death, drops | `EntityEvents` |
 | Loader and version | `Totelum.platform()` |
 
 `Entry.get()` and `PlayerRef.raw()` give the native Minecraft object when you need something the API does not cover.
 
 ### What it does not cover yet
 
-Key bindings, HUD, block entities with inventory, screens, entities and world generation have no helper of their own. The ones that live in a registry can already be registered with `mod.register`.
+Block entities with inventory, new kinds of entities and world generation have no helper of their own. The ones that live in a registry can already be registered with `mod.register`.
 
 ### Differences between versions
 
 - Blocks need the `mineable/*` tags from 1.17 on; before that, the tool comes from the kind of block.
-- `fireproof()` does nothing in 1.12.2.
+- `HeldControl.arms` (posing the arms of the player) does nothing in 1.12.2.
 - Enchantments and biomes stopped being code registries: they are data files from 1.21 and 1.18.
 
 ## Building

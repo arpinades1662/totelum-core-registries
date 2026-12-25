@@ -1,15 +1,18 @@
 package totelumarpinades.registries.impl;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import totelumarpinades.registries.api.ItemSpec;
 
@@ -82,24 +85,47 @@ final class ModItem extends Item {
     }
     //?}
 
-    private void lines(Consumer<Component> out) {
+    @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (spec.useEntity() == null || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (WorldImpl.of(player).isClientSide()) return InteractionResult.SUCCESS;
+        return spec.useEntity().use(new PlayerImpl(player), new EntityImpl(target)) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext c) {
+        if (spec.useBlock() == null || c.getHand() != InteractionHand.MAIN_HAND || c.getPlayer() == null) return InteractionResult.PASS;
+        Level level = c.getLevel();
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
+        BlockPos at = c.getClickedPos(), next = at.relative(c.getClickedFace());
+        boolean done = spec.useBlock().use(new PlayerImpl(c.getPlayer()), Refs.block(level, at, level.getBlockState(at)), Refs.block(level, next, level.getBlockState(next)));
+        return done ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return spec.glint() != null && spec.glint().test(new ItemImpl(stack)) || super.isFoil(stack);
+    }
+
+    private void lines(ItemStack stack, Consumer<Component> out) {
         for (String key : spec.tooltip()) out.accept(Texts.translated(key).copy().withStyle(ChatFormatting.GRAY));
+        if (spec.info() != null) spec.info().accept(new ItemImpl(stack), line -> out.accept(Texts.plain(line).copy().withStyle(ChatFormatting.GRAY)));
     }
 
     //? if >=1.21.5 {
     /*@Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
-        lines(out);
+        lines(stack, out);
     }
     *///?} elif >=1.20.5 {
     /*@Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> out, TooltipFlag flag) {
-        lines(out::add);
+        lines(stack, out::add);
     }
     *///?} else {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> out, TooltipFlag flag) {
-        lines(out::add);
+        lines(stack, out::add);
     }
     //?}
 }

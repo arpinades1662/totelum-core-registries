@@ -5,6 +5,9 @@ import totelumarpinades.registries.internal.Bridge;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** Describes an item. Finish with {@link #register()}. */
 public final class ItemSpec {
@@ -18,6 +21,23 @@ public final class ItemSpec {
         boolean use(PlayerRef player);
     }
 
+    /** Reacts to a right click on a living entity. Runs on the server only and only with the main hand. */
+    @FunctionalInterface
+    public interface UseEntity {
+        /** Returns true if the click did something. Read the item with {@link PlayerRef#mainHand()}. */
+        boolean use(PlayerRef player, EntityRef target);
+    }
+
+    /** Reacts to a right click on a block. Runs on the server only and only with the main hand. */
+    @FunctionalInterface
+    public interface UseBlock {
+        /**
+         * @param block the block clicked
+         * @param next  the position in front of the clicked side
+         */
+        boolean use(PlayerRef player, BlockRef block, BlockRef next);
+    }
+
     private final ModContext mod;
     private final String name;
     private int stackSize = 64;
@@ -29,6 +49,10 @@ public final class ItemSpec {
     private boolean alwaysEdible;
     private String tab;
     private Use use;
+    private UseEntity useEntity;
+    private UseBlock useBlock;
+    private BiConsumer<ItemRef, Consumer<String>> info;
+    private Predicate<ItemRef> glint;
     private final List<String> tooltip = new ArrayList<>();
 
     ItemSpec(ModContext mod, String name) {
@@ -89,6 +113,30 @@ public final class ItemSpec {
         return this;
     }
 
+    /** @since 1.1.0 */
+    public ItemSpec onUseEntity(UseEntity use) {
+        this.useEntity = use;
+        return this;
+    }
+
+    /** @since 1.1.0 */
+    public ItemSpec onUseBlock(UseBlock use) {
+        this.useBlock = use;
+        return this;
+    }
+
+    /** Lines that depend on the stack, already translated. Runs on the client only. @since 1.1.0 */
+    public ItemSpec info(BiConsumer<ItemRef, Consumer<String>> lines) {
+        this.info = lines;
+        return this;
+    }
+
+    /** When to shine as if enchanted. @since 1.1.0 */
+    public ItemSpec glint(Predicate<ItemRef> when) {
+        this.glint = when;
+        return this;
+    }
+
     public Entry<Object> register() {
         if (durability > 0 && stackSize != 1) throw new IllegalStateException(name + ": a damageable item cannot stack");
         Entry<Object> entry = mod.register(RegistryIds.ITEM, name, () -> Bridge.get().createItem(this));
@@ -107,5 +155,9 @@ public final class ItemSpec {
     public boolean isAlwaysEdible() { return alwaysEdible; }
     public String tab() { return tab; }
     public Use use() { return use; }
+    public UseEntity useEntity() { return useEntity; }
+    public UseBlock useBlock() { return useBlock; }
+    public BiConsumer<ItemRef, Consumer<String>> info() { return info; }
+    public Predicate<ItemRef> glint() { return glint; }
     public List<String> tooltip() { return Collections.unmodifiableList(tooltip); }
 }

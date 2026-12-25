@@ -13,6 +13,11 @@ public final class Events {
         boolean allow(PlayerRef player, BlockRef block);
     }
 
+    @FunctionalInterface
+    public interface BlockPlace {
+        void accept(PlayerRef player, BlockRef block);
+    }
+
     /** The world is loaded and players can join. */
     public static final Event<Runnable> SERVER_STARTED = new Event<>();
     public static final Event<Runnable> SERVER_STOPPING = new Event<>();
@@ -21,6 +26,8 @@ public final class Events {
     public static final Event<PlayerListener> PLAYER_JOIN = new Event<>();
     public static final Event<PlayerListener> PLAYER_LEAVE = new Event<>();
     public static final Event<BlockBreak> BLOCK_BREAK = new Event<>();
+    /** A player is placing a block, just before it appears. @since 1.1.0 */
+    public static final Event<BlockPlace> BLOCK_PLACE = new Event<>();
 
     private Events() {
     }

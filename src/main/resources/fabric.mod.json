@@ -13,6 +13,7 @@
     "main": ["${grupo}.impl.FabricEntry"],
     "client": ["${grupo}.impl.FabricClientEntry"]
   },
+  "mixins": ["${id}.mixins.json"],
   "depends": {
     "fabricloader": ">=${fabric_loader}",
     "${fabric_api_id}": "*",

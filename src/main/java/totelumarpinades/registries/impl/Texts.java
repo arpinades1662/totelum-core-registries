@@ -6,11 +6,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TranslatableComponent;
 *///?}
 
-final class Texts {
+public final class Texts {
     private Texts() {
     }
 
-    static Component plain(String text) {
+    public static Component plain(String text) {
         //? if >=1.19 {
         return Component.literal(text);
         //?} else {
@@ -18,7 +18,7 @@ final class Texts {
         *///?}
     }
 
-    static Component translated(String key, Object... args) {
+    public static Component translated(String key, Object... args) {
         //? if >=1.19 {
         return Component.translatable(key, args);
         //?} else {

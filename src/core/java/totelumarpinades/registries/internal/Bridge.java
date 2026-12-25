@@ -2,6 +2,7 @@ package totelumarpinades.registries.internal;
 
 import totelumarpinades.registries.api.BlockSpec;
 import totelumarpinades.registries.api.Entry;
+import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.ItemSpec;
 import totelumarpinades.registries.api.Platform;
 import totelumarpinades.registries.api.TabSpec;
@@ -27,6 +28,8 @@ public interface Bridge {
     Object createSound(String id);
 
     void createTab(TabSpec spec);
+
+    ItemRef newStack(String id, int count);
 
     void sendToServer(byte[] data);
 

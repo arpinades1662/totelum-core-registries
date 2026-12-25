@@ -18,7 +18,7 @@ import totelumarpinades.registries.api.BlockSpec;
 
 import java.util.Random;
 
-final class ModBlock extends Block {
+public final class ModBlock extends Block {
     private final BlockSpec spec;
 
     ModBlock(BlockSpec spec) {
@@ -80,6 +80,11 @@ final class ModBlock extends Block {
                                     EnumFacing side, float x, float y, float z) {
         if (spec.use() == null || hand != EnumHand.MAIN_HAND) return false;
         return world.isRemote || spec.use().use(new PlayerImpl(player), Hooks.ref(world, pos, state));
+    }
+
+    /** Something happens when a player uses it. */
+    public boolean isUsable() {
+        return spec.use() != null;
     }
 
     @Override

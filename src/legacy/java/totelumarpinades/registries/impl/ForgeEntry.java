@@ -25,6 +25,7 @@ public final class ForgeEntry {
         Network.init();
         MinecraftForge.EVENT_BUS.register(new Registrar());
         MinecraftForge.EVENT_BUS.register(new Hooks());
+        MinecraftForge.EVENT_BUS.register(new EntityHooks());
     }
 
     @Mod.EventHandler

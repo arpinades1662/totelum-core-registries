@@ -11,15 +11,17 @@ import totelumarpinades.registries.api.BlockRef;
 import totelumarpinades.registries.api.Events;
 
 public final class Hooks {
-    static BlockRef ref(World world, BlockPos pos, IBlockState state) {
-        String dimension;
+    static String dimension(World world) {
         switch (world.provider.getDimension()) {
-            case 0: dimension = "minecraft:overworld"; break;
-            case -1: dimension = "minecraft:the_nether"; break;
-            case 1: dimension = "minecraft:the_end"; break;
-            default: dimension = "dimension:" + world.provider.getDimension();
+            case 0: return "minecraft:overworld";
+            case -1: return "minecraft:the_nether";
+            case 1: return "minecraft:the_end";
+            default: return "dimension:" + world.provider.getDimension();
         }
-        return new BlockRef(dimension, pos.getX(), pos.getY(), pos.getZ(), String.valueOf(state.getBlock().getRegistryName()));
+    }
+
+    static BlockRef ref(World world, BlockPos pos, IBlockState state) {
+        return new BlockRef(dimension(world), pos.getX(), pos.getY(), pos.getZ(), String.valueOf(state.getBlock().getRegistryName()));
     }
 
     @SubscribeEvent
@@ -35,6 +37,12 @@ public final class Hooks {
     @SubscribeEvent
     public void onLeave(PlayerEvent.PlayerLoggedOutEvent e) {
         Events.PLAYER_LEAVE.fire(l -> l.accept(new PlayerImpl(e.player)));
+    }
+
+    @SubscribeEvent
+    public void onPlace(BlockEvent.PlaceEvent e) {
+        if (e.getWorld().isRemote || e.getPlayer() == null) return;
+        Events.BLOCK_PLACE.fire(l -> l.accept(new PlayerImpl(e.getPlayer()), ref(e.getWorld(), e.getPos(), e.getPlacedBlock())));
     }
 
     @SubscribeEvent

@@ -9,6 +9,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import totelumarpinades.registries.api.Totelum;
+import totelumarpinades.registries.impl.client.ForgeClient;
 //? if >=1.19 {
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.registries.RegisterEvent;
@@ -36,6 +37,7 @@ public final class ForgeEntry {
     /^public ForgeEntry(FMLJavaModLoadingContext context) {
         Network.init();
         RegisterEvent.getBus(context.getModBusGroup()).addListener(Registrar::onRegister);
+        if (Totelum.platform().isClient()) ForgeClient.init(context.getModBusGroup());
         ServerStartedEvent.BUS.addListener(e -> Hooks.started());
         ServerStoppingEvent.BUS.addListener(e -> Hooks.stopping());
         TickEvent.ServerTickEvent.Post.BUS.addListener(e -> Hooks.tick());
@@ -57,6 +59,7 @@ public final class ForgeEntry {
         //? if >=1.19.3 && <1.20 {
         /^mod.addListener(Tabs::onTabs);
         ^///?}
+        if (Totelum.platform().isClient()) ForgeClient.init(mod);
         IEventBus game = MinecraftForge.EVENT_BUS;
         //? if >=1.18 {
         game.addListener((ServerStartedEvent e) -> Hooks.started());

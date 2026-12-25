@@ -10,6 +10,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import totelumarpinades.registries.api.Totelum;
+import totelumarpinades.registries.impl.client.NeoForgeClient;
 //? if >=26.1 {
 /^import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 ^///?} else {
@@ -26,6 +27,7 @@ public final class NeoForgeEntry {
     public NeoForgeEntry(IEventBus mod) {
         mod.addListener(Registrar::onRegister);
         mod.addListener(Network::onPayloads);
+        if (Totelum.platform().isClient()) NeoForgeClient.init(mod);
         IEventBus game = NeoForge.EVENT_BUS;
         game.addListener((ServerStartedEvent e) -> Hooks.started());
         game.addListener((ServerStoppingEvent e) -> Hooks.stopping());

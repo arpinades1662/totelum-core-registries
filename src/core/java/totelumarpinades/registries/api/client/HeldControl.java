@@ -13,9 +13,28 @@ public interface HeldControl {
     /** If the item is one of them. Also asked for the items of other players. */
     boolean handles(ItemRef stack);
 
-    /** Multiplies the field of view: 0.25 is a 4x sight. */
+    /** What the field of view is multiplied by, instead of what the game does when running or drawing a bow: 0.25 is a 4x sight. */
     default float zoom() {
         return 1;
+    }
+
+    /**
+     * How much the view turns with the mouse: 1 is as usual. With a lot of zoom, less.
+     *
+     * @since 1.2.0
+     */
+    default float sensitivity() {
+        return 1;
+    }
+
+    /**
+     * The mouse wheel, before it changes the selected slot. Returns true to keep it.
+     *
+     * @param amount positive away from the player
+     * @since 1.2.0
+     */
+    default boolean scroll(double amount) {
+        return false;
     }
 
     /** Hides the crosshair of the game, to draw another one on the HUD. */

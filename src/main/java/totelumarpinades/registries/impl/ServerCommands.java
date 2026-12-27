@@ -7,6 +7,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.world.entity.player.Player;
 import totelumarpinades.registries.api.CommandSpec;
 import totelumarpinades.registries.api.PlayerRef;
+import totelumarpinades.registries.api.WorldRef;
 
 import java.util.List;
 //? if >=26.4 {
@@ -68,6 +69,11 @@ final class ServerCommands {
             @Override
             public PlayerRef player() {
                 return source.getEntity() instanceof Player ? new PlayerImpl((Player) source.getEntity()) : null;
+            }
+
+            @Override
+            public WorldRef world() {
+                return new WorldImpl(source.getLevel());
             }
 
             @Override

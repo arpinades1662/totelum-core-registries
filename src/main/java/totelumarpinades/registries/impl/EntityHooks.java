@@ -14,7 +14,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.level.GameRules;
 //?}
 
-/** Called from LivingEntityMixin. */
+/** Called from LivingEntityMixin and ServerPlayerMixin. */
 public final class EntityHooks {
     private EntityHooks() {
     }
@@ -29,6 +29,18 @@ public final class EntityHooks {
 
     public static float hurt(LivingEntity e, DamageSource s, float amount) {
         if (amount <= 0 || !onServer(e) || !EntityEvents.hurts(Ids.ofEntity(e.getType()))) return amount;
+        return EntityEvents.fireHurt(new EntityImpl(e), hit(s), amount);
+    }
+
+    static boolean absolute(DamageSource s) {
+        //? if >=1.19.4 {
+        return s.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        //?} else {
+        /*return s.isBypassInvul();
+        *///?}
+    }
+
+    static EntityEvents.Hit hit(DamageSource s) {
         String id = s.getMsgId();
         boolean magic = id.equals("magic") || id.equals("indirectMagic") || id.equals("sonic_boom") || id.equals("dragonBreath");
         //? if >=1.19.4 {
@@ -36,7 +48,7 @@ public final class EntityHooks {
         //?} else {
         /*boolean fire = s.isFire(), projectile = s.isProjectile();
         *///?}
-        return EntityEvents.fireHurt(new EntityImpl(e), new EntityEvents.Hit(EntityImpl.orNull(s.getEntity()), fire, projectile, magic, id.equals("lightningBolt")), amount);
+        return new EntityEvents.Hit(EntityImpl.orNull(s.getEntity()), fire, projectile, magic, id.equals("lightningBolt"));
     }
 
     public static void die(LivingEntity e, DamageSource s) {

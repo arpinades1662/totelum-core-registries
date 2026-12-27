@@ -7,6 +7,7 @@ import net.minecraft.item.ItemBlock;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import totelumarpinades.registries.api.BlockSpec;
+import totelumarpinades.registries.api.CreatureSpec;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.ItemSpec;
@@ -32,7 +33,7 @@ public final class BridgeImpl implements Bridge {
 
     @Override
     public Object createItem(ItemSpec spec) {
-        Item item = spec.nutrition() > 0 ? new ModFood(spec) : new ModItem(spec);
+        Item item = spec.wearSlot() != null ? new ModWear(spec) : spec.nutrition() > 0 ? new ModFood(spec) : new ModItem(spec);
         item.setTranslationKey(spec.modId() + "." + spec.name());
         item.setMaxStackSize(spec.stackSize());
         if (spec.durability() > 0) item.setMaxDamage(spec.durability());
@@ -50,6 +51,11 @@ public final class BridgeImpl implements Bridge {
         Item item = new ItemBlock((Block) block);
         Tabs.assign(item, spec.modId(), spec.tab());
         return item;
+    }
+
+    @Override
+    public Object createCreature(CreatureSpec spec) {
+        return CreatureTypes.create(spec);
     }
 
     @Override

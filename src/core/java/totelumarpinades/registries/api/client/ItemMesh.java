@@ -18,8 +18,19 @@ public interface ItemMesh {
         /**
          * @param texture for example "mymod:textures/item/rifle.png"
          * @param glowing drawn at full brightness and with soft transparency, for sights and lasers
+         * @param painter it may be called later in the same frame: whatever it uses has to stay as it was
          */
         void draw(String texture, boolean glowing, java.util.function.Consumer<Brush> painter);
+
+        /** For hair, leaves and whatever is seen from both sides of its faces. @since 1.2.0 */
+        default void drawBothSides(String texture, java.util.function.Consumer<Brush> painter) {
+            draw(texture, false, painter);
+        }
+
+        /** Blocks to the camera, to choose how much detail to draw. 0 in the inventory, in the own hands and where it is not known. @since 1.2.0 */
+        default float distance() {
+            return 0;
+        }
     }
 
     void draw(ItemRef stack, View view, Layers layers);

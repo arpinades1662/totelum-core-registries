@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -51,6 +52,39 @@ class ConfigTest {
         assertEquals("C:\\juegos ñ", name.get());
     }
 
+    @Test
+    void leavesABrokenFileForThePlayerToMend() throws IOException {
+        Path f = dir.resolve("e.properties");
+        byte[] broken = "size=4\nfolder=C:\\users\\me\n".getBytes(StandardCharsets.UTF_8);
+        Files.write(f, broken);
+        Config c = new Config(f);
+        Config.Value<Integer> size = c.integer("size", 3, 1, 8, "Size");
+        Config.Value<String> folder = c.text("folder", "x", "Folder");
+        c.load();
+        assertEquals(4, size.get());
+        assertEquals("x", folder.get());
+        assertArrayEquals(broken, Files.readAllBytes(f));
+    }
+
+    @Test
+    void readsFilesOfOldEditors() throws IOException {
+        Path f = dir.resolve("f.properties");
+        Files.write(f, "# Tamaño\nsize=4\n".getBytes(StandardCharsets.ISO_8859_1));
+        Config c = new Config(f);
+        Config.Value<Integer> size = c.integer("size", 3, 1, 8, "Size");
+        c.load();
+        assertEquals(4, size.get());
+    }
+
+    @Test
+    void goesOnWhenItCannotWrite() throws IOException {
+        Path notAFolder = dir.resolve("g");
+        Files.write(notAFolder, new byte[0]);
+        Config c = new Config(notAFolder.resolve("h.properties"));
+        Config.Value<Integer> size = c.integer("size", 3, 1, 8, "Size");
+        c.load();
+        assertEquals(3, size.get());
+    }
     @Test
     void rejectsRepeatedKeys() {
         Config c = new Config(dir.resolve("d.properties"));

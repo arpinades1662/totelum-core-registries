@@ -53,6 +53,10 @@ public final class ItemSpec {
     private UseBlock useBlock;
     private BiConsumer<ItemRef, Consumer<String>> info;
     private Predicate<ItemRef> glint;
+    private WearSlot wearSlot;
+    private int protection;
+    private String wearSound;
+    private String repair;
     private final List<String> tooltip = new ArrayList<>();
 
     ItemSpec(ModContext mod, String name) {
@@ -79,7 +83,7 @@ public final class ItemSpec {
         return this;
     }
 
-    /** Survives fire and lava. Ignored in 1.12.2. */
+    /** Survives fire and lava. In 1.12.2, explosions too. */
     public ItemSpec fireproof() {
         this.fireproof = true;
         return this;
@@ -93,6 +97,30 @@ public final class ItemSpec {
 
     public ItemSpec alwaysEdible() {
         this.alwaysEdible = true;
+        return this;
+    }
+
+    /**
+     * Makes it something to wear; it stops stacking. A right click puts it on, so it cannot do anything else. With
+     * {@link #durability}, hits wear it out. How it looks on the body is up to
+     * {@link totelumarpinades.registries.api.client.Client#wear}. From 1.20.5 on, the game only enchants what is in the item tags
+     * of its slot: minecraft:head_armor, chest_armor, leg_armor and foot_armor.
+     *
+     * @param protection armor points: a full set of leather gives 7, and one of iron, 15
+     * @param sound      when it is put on, for example "minecraft:item.armor.equip_leather"
+     * @since 1.2.0
+     */
+    public ItemSpec wear(WearSlot slot, int protection, String sound) {
+        this.wearSlot = slot;
+        this.protection = protection;
+        this.wearSound = sound;
+        this.stackSize = 1;
+        return this;
+    }
+
+    /** The item that repairs it in an anvil. Only for what is worn; if it is from your mod, register it before. @since 1.2.0 */
+    public ItemSpec repairedWith(String itemId) {
+        this.repair = itemId;
         return this;
     }
 
@@ -138,7 +166,10 @@ public final class ItemSpec {
     }
 
     public Entry<Object> register() {
-        if (durability > 0 && stackSize != 1) throw new IllegalStateException(name + ": a damageable item cannot stack");
+        if ((durability > 0 || wearSlot != null) && stackSize != 1) throw new IllegalStateException(name + ": what wears out or is worn cannot stack");
+        if (wearSlot != null && (use != null || useEntity != null || useBlock != null || nutrition > 0)) {
+            throw new IllegalStateException(name + ": a right click puts it on, so it cannot be used or eaten");
+        }
         Entry<Object> entry = mod.register(RegistryIds.ITEM, name, () -> Bridge.get().createItem(this));
         if (tab != null) TabSpec.add(mod.id(), tab, entry);
         return entry;
@@ -159,5 +190,11 @@ public final class ItemSpec {
     public UseBlock useBlock() { return useBlock; }
     public BiConsumer<ItemRef, Consumer<String>> info() { return info; }
     public Predicate<ItemRef> glint() { return glint; }
+    /** Null if it is not worn. */
+    public WearSlot wearSlot() { return wearSlot; }
+    public int protection() { return protection; }
+    public String wearSound() { return wearSound; }
+    /** Null if nothing repairs it. */
+    public String repair() { return repair; }
     public List<String> tooltip() { return Collections.unmodifiableList(tooltip); }
 }

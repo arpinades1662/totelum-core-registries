@@ -1,5 +1,6 @@
 package totelumarpinades.registries.impl.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.screens.Screen;
 import totelumarpinades.registries.api.client.UiScreen;
 import totelumarpinades.registries.impl.Texts;
@@ -12,10 +13,11 @@ import net.minecraft.client.gui.GuiGraphics;
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
 //? if >=1.21.9 {
-/*import net.minecraft.client.input.MouseButtonEvent;
+/*import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 *///?}
 
-/** The Minecraft screen that carries a {@link UiScreen}. The background is up to the screen itself. */
+/** The Minecraft screen that carries a {@link UiScreen}. The background is up to the screen itself. What the game gives it when drawing is the time since the last frame, not the part of a tick. */
 public final class HostScreen extends Screen {
     private final UiScreen ui;
 
@@ -47,7 +49,7 @@ public final class HostScreen extends Screen {
     //? if >=26.4 {
     /*@Override
     public void extractRenderState(GuiGraphicsExtractor g) {
-        ui.draw(new CanvasImpl(g), g.mouseX(), g.mouseY(), minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        ui.draw(new CanvasImpl(g), g.mouseX(), g.mouseY(), ClientHooks.partialTick());
     }
 
     @Override
@@ -55,8 +57,8 @@ public final class HostScreen extends Screen {
     }
     *///?} elif >=26.1 {
     /*@Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        ui.draw(new CanvasImpl(g), mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float sinceLast) {
+        ui.draw(new CanvasImpl(g), mouseX, mouseY, ClientHooks.partialTick());
     }
 
     @Override
@@ -64,13 +66,13 @@ public final class HostScreen extends Screen {
     }
     *///?} elif >=1.20 {
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        ui.draw(new CanvasImpl(g), mouseX, mouseY, partialTick);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float sinceLast) {
+        ui.draw(new CanvasImpl(g), mouseX, mouseY, ClientHooks.partialTick());
     }
     //?} else {
     /*@Override
-    public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
-        ui.draw(new CanvasImpl(pose), mouseX, mouseY, partialTick);
+    public void render(PoseStack pose, int mouseX, int mouseY, float sinceLast) {
+        ui.draw(new CanvasImpl(pose), mouseX, mouseY, ClientHooks.partialTick());
     }
     *///?}
 
@@ -112,6 +114,23 @@ public final class HostScreen extends Screen {
         return ui.drag(x, y, button, dx, dy);
     }
     //?}
+
+    //? if >=1.21.9 {
+    /*@Override
+    public boolean keyPressed(KeyEvent e) {
+        return ui.key(name(InputConstants.getKey(e))) || super.keyPressed(e);
+    }
+    *///?} else {
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        return ui.key(name(InputConstants.getKey(key, scan))) || super.keyPressed(key, scan, modifiers);
+    }
+    //?}
+
+    private static String name(InputConstants.Key key) {
+        String n = key.getName();
+        return n.startsWith("key.keyboard.") ? n.substring(13) : n;
+    }
 
     //? if >=1.20.2 {
     /*@Override

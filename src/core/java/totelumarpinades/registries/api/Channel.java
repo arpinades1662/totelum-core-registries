@@ -52,10 +52,12 @@ public final class Channel {
         return this;
     }
 
+    /** Out of a game, or if the server does not have this library, nothing is sent. */
     public void sendToServer(Consumer<ByteWriter> message) {
         Bridge.get().sendToServer(pack(id, message, MAX_TO_SERVER));
     }
 
+    /** If the player does not have this library, it is not delivered. */
     public void sendToPlayer(PlayerRef player, Consumer<ByteWriter> message) {
         Bridge.get().sendToPlayer(player.raw(), pack(id, message, MAX_TO_CLIENT));
     }

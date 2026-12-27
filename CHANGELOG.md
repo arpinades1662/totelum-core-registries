@@ -1,6 +1,28 @@
 # Changelog
 
-## 1.1.0
+## 1.2.0
+
+- Creatures: living animals with their own size, senses and mind (`MOD.creature`), the same code in every version.
+- Creatures can hold on to things: with `CreatureRef.ghost` they climb trunks, hang from branches or go into the ground.
+- Entities can be held and carried (`EntityRef.hold`) and run out of breath (`EntityRef.air`). Amphibious creatures do not drown and climb out of the water by themselves.
+- Skinned models bent by the graphics card, also with Vulkan: smooth bones and weights, fur, dirt, levels of detail and filtered textures of any size (`Client.creature`, `SkinnedMesh`). One can be drawn holding on to another: `CreatureView.other` tells how that one is in the same frame.
+- Worn items with their own mesh (`ItemSpec.wear`, `Client.wear`) and soft clouds for smoke, breath or dust (`Client.puff`).
+- World questions for natural behaviour: biome, light, weather, water, ground and time (`WorldRef`).
+- Creatures can break and place blocks, always under the `mobGriefing` rule (`WorldRef.setBlock`, `WorldRef.breakBlock`).
+- Players: a translated line over the hotbar, translated texts inside others (`Line`) and the item in use.
+- Screens can read keys (`UiScreen.key`) and draw images as sharp as the screen (`Canvas.scale`). Held items can use the mouse wheel and slow the view down while they zoom (`HeldControl`).
+- `EntityEvents.drops` only decides about the loot: what the entity carried, such as the saddle or the chest of a donkey, always falls.
+- Forge and NeoForge: a client can enter servers that do not have this library if none of its mods registers anything, such as those that only change what is seen.
+- 1.12.2: entities, biomes, particles and sounds also go by their modern names. Client and server can have different versions of this library, from this one on.
+
+### Fixed since 1.0.1
+
+- A config file with a mistake in it, or that cannot be written, no longer closes the game: the log says so and the good values are kept.
+- Fabric: `Events.PLAYER_JOIN` and `Events.PLAYER_LEAVE` fire at the same moment as in Forge and NeoForge, and always in the thread of the server.
+- Any object can be an argument of a translated text: from 1.20.3 on, some of them disconnected the player.
+- A creative tab can have a block as its icon.
+
+### From 1.1.0, which was not released on its own
 
 - Screens, HUD, configurable keys and items drawn with their own meshes, the same code in every version.
 - Item data: save and read texts in a stack with `ItemRef`.

@@ -1,12 +1,19 @@
 package totelumarpinades.registries.impl;
 
+import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.PlayerAdvancements;
+import net.minecraft.server.ServerAdvancementManager;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import totelumarpinades.registries.api.EntityRef;
 import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.PlayerRef;
+import totelumarpinades.registries.api.WearSlot;
 
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -41,6 +48,15 @@ public final class PlayerImpl implements PlayerRef {
         send(Texts.translated(key, args));
     }
 
+    @Override
+    public void sendHint(String key, Object... args) {
+        //? if >=26.1 {
+        /*player.sendOverlayMessage(Texts.translated(key, args));
+        *///?} else {
+        player.displayClientMessage(Texts.translated(key, args), true);
+        //?}
+    }
+
     private void send(Component text) {
         //? if >=26.1 {
         /*player.sendSystemMessage(text);
@@ -63,6 +79,30 @@ public final class PlayerImpl implements PlayerRef {
     }
 
     @Override
+    public ItemRef offHand() {
+        return new ItemImpl(player.getOffhandItem());
+    }
+
+    @Override
+    public ItemRef inUse() {
+        return new ItemImpl(player.isUsingItem() ? player.getUseItem() : ItemStack.EMPTY);
+    }
+
+    @Override
+    public ItemRef worn(WearSlot slot) {
+        return new ItemImpl(player.getItemBySlot(EquipmentSlot.valueOf(slot.name())));
+    }
+
+    @Override
+    public void damageMainHand(int uses) {
+        //? if >=1.20.5 {
+        /*player.getMainHandItem().hurtAndBreak(uses, player, EquipmentSlot.MAINHAND);
+        *///?} else {
+        player.getMainHandItem().hurtAndBreak(uses, player, p -> p.broadcastBreakEvent(EquipmentSlot.MAINHAND));
+        //?}
+    }
+
+    @Override
     public boolean hasInfiniteItems() {
         //? if >=1.20.5 {
         /*return player.hasInfiniteMaterials();
@@ -76,6 +116,22 @@ public final class PlayerImpl implements PlayerRef {
     @Override
     public boolean isSpectator() {
         return player.isSpectator();
+    }
+
+    @Override
+    public boolean award(String advancement) {
+        if (!(player instanceof ServerPlayer)) return false;
+        ServerAdvancementManager all = ((ServerLevel) WorldImpl.of(player)).getServer().getAdvancements();
+        PlayerAdvancements own = ((ServerPlayer) player).getAdvancements();
+        //? if >=1.20.2 {
+        /*net.minecraft.advancements.AdvancementHolder a = all.get(Ids.of(advancement));
+        *///?} else {
+        net.minecraft.advancements.Advancement a = all.getAdvancement(Ids.of(advancement));
+        //?}
+        AdvancementProgress done = a == null ? null : own.getOrStartProgress(a);
+        if (done == null || done.isDone()) return false;
+        for (String c : done.getRemainingCriteria()) own.award(a, c);
+        return true;
     }
 
     @Override
@@ -108,13 +164,16 @@ public final class PlayerImpl implements PlayerRef {
 
     @Override
     public void give(ItemRef stack) {
-        ItemStack s = (ItemStack) stack.raw();
-        if (player.addItem(s) || s.isEmpty()) return;
-        //? if >=26.3 {
-        /*player.drop(s, false, net.minecraft.util.Prediction.SERVER_ONLY);
-        *///?} else {
-        player.drop(s, false);
-        //?}
+        ItemStack all = (ItemStack) stack.raw();
+        player.addItem(all);
+        while (!all.isEmpty()) {
+            ItemStack s = all.split(all.getMaxStackSize());
+            //? if >=26.3 {
+            /*player.drop(s, false, net.minecraft.util.Prediction.SERVER_ONLY);
+            *///?} else {
+            player.drop(s, false);
+            //?}
+        }
     }
 
     @Override

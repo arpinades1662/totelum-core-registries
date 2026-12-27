@@ -2,6 +2,15 @@
 /*package totelumarpinades.registries.impl.client;
 
 import net.minecraftforge.event.TickEvent;
+//? if >=26.4 {
+/^import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraftforge.registries.RegisterEvent;
+^///?} elif >=1.17 {
+import net.minecraftforge.client.event.EntityRenderersEvent;
+//?} else {
+/^import net.minecraftforge.fml.client.registry.RenderingRegistry;
+^///?}
 //? if >=1.19 {
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 //?}
@@ -38,6 +47,13 @@ public final class ForgeClient {
 
     //? if >=1.21.6 {
     /^public static void init(BusGroup mod) {
+        //? if >=26.4 {
+        /^¹RegisterEvent.getBus(mod).addListener(e -> e.register(ClientRegistries.ENTITY_RENDERER, to -> Creatures.register((type, drawer) -> to.register(BuiltInRegistries.ENTITY_TYPE.getKey(type), drawer))));
+        ¹^///?} elif >=1.21.9 {
+        /^¹EntityRenderersEvent.RegisterRenderers.BUS.addListener(e -> Creatures.register(e::registerEntityRenderer));
+        ¹^///?} else {
+        EntityRenderersEvent.RegisterRenderers.getBus(mod).addListener(e -> Creatures.register(e::registerEntityRenderer));
+        //?}
         //? if >=1.21.11 {
         /^¹RegisterKeyMappingsEvent.BUS.addListener(e -> Keys.flush(e::register));
         AddGuiOverlayLayersEvent.BUS.addListener(ForgeClient::layers);
@@ -53,6 +69,11 @@ public final class ForgeClient {
         mod.addListener((RegisterKeyMappingsEvent e) -> Keys.flush(e::register));
         //?} else {
         /^mod.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() -> Keys.flush(ClientRegistry::registerKeyBinding)));
+        ^///?}
+        //? if >=1.17 {
+        mod.addListener((EntityRenderersEvent.RegisterRenderers e) -> Creatures.register(e::registerEntityRenderer));
+        //?} else {
+        /^mod.addListener((FMLClientSetupEvent e) -> Creatures.register((type, drawer) -> RenderingRegistry.registerEntityRenderingHandler(type, drawer::apply)));
         ^///?}
         //? if >=1.20.6 {
         /^mod.addListener(ForgeClient::layers);

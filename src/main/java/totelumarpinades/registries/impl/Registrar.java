@@ -49,6 +49,15 @@ final class Registrar {
 
     private static final Map<String, List<Pending<?>>> QUEUE = new LinkedHashMap<>();
 
+    //? if forge || neoforge {
+    /*private static volatile boolean used;
+
+    // Whether a mod has registered something: then both sides need this library. Until then, either of them can do without it.
+    static boolean used() {
+        return used;
+    }
+    *///?}
+
     private Registrar() {
     }
 
@@ -56,7 +65,8 @@ final class Registrar {
         //? if fabric {
         vanilla(new Pending<>(entry, factory));
         //?} else {
-        /*synchronized (QUEUE) {
+        /*used = true;
+        synchronized (QUEUE) {
             QUEUE.computeIfAbsent(entry.registry(), k -> new ArrayList<>()).add(new Pending<>(entry, factory));
         }
         *///?}

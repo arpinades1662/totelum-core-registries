@@ -33,6 +33,20 @@ public final class MyMod {
 }
 ```
 
+A creature has a mind, which only lives on the server, and a drawer, which only lives on the client:
+
+```java
+Entry<Object> rat = MOD.creature("rat").size(0.4F, 0.3F).health(4).weight(0.4).mind(body -> () -> {
+    for (PlayerRef player : body.world().players()) {
+        double x = body.x() - player.entity().x(), z = body.z() - player.entity().z();
+        // It runs away from whoever is near, at five blocks per second.
+        if (x * x + z * z < 36) body.drive((float) Math.toDegrees(Math.atan2(-x, z)), 5, 0);
+    }
+}).register();
+
+Client.creature(rat, (view, layers) -> layers.skin(MESH, "mymod:textures/entity/rat.png", pose(view)));
+```
+
 ### What it covers
 
 | Area | How |
@@ -48,19 +62,28 @@ public final class MyMod {
 | Held items: zoom, buttons, crosshair, movement, arms | `Client.control(HeldControl)` |
 | Item data and player inventory | `ItemRef.data` / `setData`, `PlayerRef.countItems`, `takeItems`, `give` |
 | Entities: tick, damage, death, drops | `EntityEvents` |
+| Living creatures | `mod.creature(name)`, `CreatureMind`, `CreatureRef`: movement, senses, pathfinding, what they remember |
+| Skinned models with fur, dirt, levels of detail and textures of any size | `Client.creature`, `SkinnedMesh`, `CreatureLook` |
+| Worn items with their own mesh | `ItemSpec.wear`, `Client.wear` |
+| Smoke, breath and dust | `Client.puff` |
+| The world: blocks, biome, light, weather, water, ground | `WorldRef` |
 | Loader and version | `Totelum.platform()` |
 
 `Entry.get()` and `PlayerRef.raw()` give the native Minecraft object when you need something the API does not cover.
 
+As soon as a mod registers something, both the server and the client need this library. A mod that registers nothing, such as one that only changes what is seen, also works in servers without it: what it sends to them is not delivered.
+
 ### What it does not cover yet
 
-Block entities with inventory, new kinds of entities and world generation have no helper of their own. The ones that live in a registry can already be registered with `mod.register`.
+Block entities with inventory, vehicles and projectiles, and world generation have no helper of their own. The ones that live in a registry can already be registered with `mod.register`.
 
 ### Differences between versions
 
 - Blocks need the `mineable/*` tags from 1.17 on; before that, the tool comes from the kind of block.
 - `HeldControl.arms` (posing the arms of the player) does nothing in 1.12.2.
+- 1.12.2 finds blocks, items, entities, biomes, particles and sounds by their modern names; those that it does not have do nothing. There, advancements and loot tables go in `assets/<mod>/advancements` and `assets/<mod>/loot_tables`.
 - Enchantments and biomes stopped being code registries: they are data files from 1.21 and 1.18.
+- Creatures are bent by the graphics card, with OpenGL 3.3 or newer and, from 26.2, also with Vulkan. With a shader pack, or if the card cannot (in 1.12.2 and 1.16.5, on any Mac), the processor bends them and they have no fur.
 
 ## Building
 

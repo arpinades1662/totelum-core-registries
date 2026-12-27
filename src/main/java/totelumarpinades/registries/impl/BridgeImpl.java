@@ -6,6 +6,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import totelumarpinades.registries.api.BlockSpec;
+import totelumarpinades.registries.api.CreatureSpec;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.ItemSpec;
@@ -31,6 +32,9 @@ public final class BridgeImpl implements Bridge {
 
     @Override
     public Object createItem(ItemSpec spec) {
+        //? if <1.21.2 {
+        if (spec.wearSlot() != null) return new ModWear(spec);
+        //?}
         return new ModItem(spec);
     }
 
@@ -55,6 +59,11 @@ public final class BridgeImpl implements Bridge {
         //?} else {
         /*return new SoundEvent(Ids.of(id));
         *///?}
+    }
+
+    @Override
+    public Object createCreature(CreatureSpec spec) {
+        return ModCreature.create(spec);
     }
 
     @Override

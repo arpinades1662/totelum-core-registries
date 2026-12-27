@@ -68,6 +68,11 @@ public final class CanvasImpl implements Canvas {
     }
 
     @Override
+    public int scale() {
+        return Math.max(1, (int) mc.getWindow().getGuiScale());
+    }
+
+    @Override
     public void fill(int x, int y, int width, int height, int argb) {
         //? if >=1.20 {
         g.fill(x, y, x + width, y + height, argb);
@@ -100,6 +105,8 @@ public final class CanvasImpl implements Canvas {
 
     @Override
     public void text(String text, int x, int y, int argb, boolean shadow) {
+        // Up to 1.21.5 the game takes a color that can hardly be seen for a solid one.
+        if ((argb & 0xFC000000) == 0) return;
         //? if >=26.1 {
         /*g.text(font(), text, x, y, argb, shadow);
         *///?} elif >=1.20 {

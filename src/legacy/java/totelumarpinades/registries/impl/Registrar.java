@@ -45,7 +45,15 @@ public final class Registrar {
 
     private static final Map<String, List<Pending<?>>> QUEUE = new LinkedHashMap<>();
 
+    private static volatile boolean used;
+
+    /** Whether a mod has registered something: then both sides need this library. Until then, either of them can do without it. */
+    static boolean used() {
+        return used;
+    }
+
     static synchronized <T> void add(Entry<T> entry, Supplier<? extends T> factory) {
+        used = true;
         QUEUE.computeIfAbsent(entry.registry(), k -> new ArrayList<>()).add(new Pending<>(entry, factory));
     }
 
@@ -93,7 +101,8 @@ public final class Registrar {
         T object = p.factory.get();
         if (object == null) throw new NullPointerException("The factory of " + p.entry + " returned null");
         IForgeRegistryEntry entry = (IForgeRegistryEntry) object;
-        entry.setRegistryName(new ResourceLocation(p.entry.id()));
+        // The types of entities come with it from their builder, and it cannot be given twice.
+        if (entry.getRegistryName() == null) entry.setRegistryName(new ResourceLocation(p.entry.id()));
         registry.register(entry);
         DONE.computeIfAbsent(p.entry.registry(), k -> new ArrayList<>()).add(object);
         p.entry.bind(object);

@@ -1,13 +1,14 @@
 package totelumarpinades.registries.impl;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.IAttribute;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.boss.EntityDragon;
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayer;
@@ -16,7 +17,9 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.Vec3d;
 import totelumarpinades.registries.api.EntityRef;
+import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.PlayerRef;
 import totelumarpinades.registries.api.WorldRef;
 
@@ -36,7 +39,7 @@ public final class EntityImpl implements EntityRef {
     }
 
     static String typeOf(Entity e) {
-        return e instanceof EntityPlayer ? "minecraft:player" : OldNames.entity(EntityList.getKey(e));
+        return e instanceof EntityPlayer ? "minecraft:player" : OldNames.entity(e);
     }
 
     private EntityLivingBase living() {
@@ -120,8 +123,23 @@ public final class EntityImpl implements EntityRef {
     }
 
     @Override
+    public boolean isAnimal() {
+        return e.isCreatureType(EnumCreatureType.CREATURE, false);
+    }
+
+    @Override
+    public boolean isSneaking() {
+        return e.isSneaking();
+    }
+
+    @Override
     public PlayerRef asPlayer() {
         return e instanceof EntityPlayer ? new PlayerImpl((EntityPlayer) e) : null;
+    }
+
+    @Override
+    public ItemRef stack() {
+        return e instanceof EntityItem ? new ItemImpl(((EntityItem) e).getItem()) : null;
     }
 
     @Override
@@ -220,6 +238,50 @@ public final class EntityImpl implements EntityRef {
     public void addEffect(String id, int ticks, int level) {
         Potion p = Potion.REGISTRY.getObject(new ResourceLocation(id));
         if (living() != null && p != null) living().addPotionEffect(new PotionEffect(p, ticks, level));
+    }
+
+    /** With a number that is not one, whatever it touched would be lost: the game could not save it. */
+    static boolean real(double x, double y, double z) {
+        return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z);
+    }
+
+    @Override
+    public void hold(double x, double y, double z) {
+        if (!real(x, y, z)) return;
+        if (e.isRiding()) e.dismountRidingEntity();
+        e.fallDistance = 0;
+        if (e instanceof ModCreature) {
+            ((ModCreature) e).held(x, y, z);
+        } else if (e instanceof EntityPlayer) {
+            // Its own computer moves it: from here it can only be pulled.
+            Vec3d way = new Vec3d(x - e.posX, y - e.posY, z - e.posZ);
+            double k = 0.6 / Math.max(0.6, way.length());
+            e.motionX = way.x * k;
+            e.motionY = way.y * k;
+            e.motionZ = way.z * k;
+            e.velocityChanged = true;
+        } else {
+            e.setPosition(x, y, z);
+            e.motionX = e.motionY = e.motionZ = 0;
+        }
+    }
+
+    @Override
+    public void push(double x, double y, double z) {
+        if (!real(x, y, z)) return;
+        e.addVelocity(x / 20, y / 20, z / 20);
+        // So that the clients, and the player who is pushed, find out.
+        e.velocityChanged = true;
+    }
+
+    @Override
+    public int air() {
+        return EntityHooks.air(e);
+    }
+
+    @Override
+    public void setAir(int ticks) {
+        EntityHooks.air(e, ticks);
     }
 
     @Override

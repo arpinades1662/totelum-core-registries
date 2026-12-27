@@ -19,6 +19,9 @@ public final class CommandSpec {
         /** The player that ran it, or null. */
         PlayerRef player();
 
+        /** The world it runs in: also the one of a command block, or the overworld for the console. */
+        WorldRef world();
+
         List<String> args();
 
         void reply(String text);

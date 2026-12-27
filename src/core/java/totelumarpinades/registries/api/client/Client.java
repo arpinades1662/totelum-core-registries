@@ -50,7 +50,30 @@ public final class Client {
         ClientBridge.get().mesh(item, mesh);
     }
 
-    /** Creates or replaces a texture. Use its id as any other, for example in {@link Canvas#image}. Null deletes it. */
+    /** Draws this item with a mesh on whoever wears it. See {@link totelumarpinades.registries.api.ItemSpec#wear}. @since 1.2.0 */
+    public static void wear(Entry<Object> item, WearMesh mesh) {
+        ClientBridge.get().wear(item, mesh);
+    }
+
+    /** Draws the creatures of this type. @since 1.2.0 */
+    public static void creature(Entry<Object> type, CreatureDrawer drawer) {
+        ClientBridge.get().creature(type, drawer);
+    }
+
+    /**
+     * The longest side, in pixels, of the textures that a mod gives to its creatures and meshes: larger ones are shrunk
+     * while they are read. With 0, as it starts, it depends on the memory of the graphics card. Call it before drawing.
+     *
+     * @since 1.2.0
+     */
+    public static void textureLimit(String modId, int pixels) {
+        ClientBridge.get().textureLimit(modId, pixels);
+    }
+
+    /**
+     * Creates or replaces a texture. Its id serves on the screens and in {@link ItemMesh.Layers#draw}; creatures, clothes and what
+     * is seen from both sides only take images of the resource packs. Null deletes it.
+     */
     public static void texture(String id, Pixels pixels) {
         ClientBridge.get().texture(id, pixels);
     }
@@ -104,6 +127,11 @@ public final class Client {
     /** Plays a sound at a place, only for the local player. The range grows with volumes over 1: 16 blocks each. */
     public static void soundAt(String id, double x, double y, double z, float volume, float pitch) {
         ClientBridge.get().soundAt(id, x, y, z, volume, pitch);
+    }
+
+    /** Adds a soft cloud to the world. It copies it. Nothing appears if the player has turned the particles off. @since 1.2.0 */
+    public static void puff(Puff puff) {
+        ClientBridge.get().puff(puff);
     }
 
     public static void open(UiScreen screen) {

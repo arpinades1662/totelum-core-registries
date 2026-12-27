@@ -1,22 +1,15 @@
 package totelumarpinades.registries.impl.client;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.model.BakedModelWrapper;
 import org.apache.commons.lang3.tuple.Pair;
-import org.lwjgl.opengl.GL11;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.client.ItemMesh;
 import totelumarpinades.registries.impl.ItemImpl;
@@ -80,22 +73,17 @@ final class Meshes extends TileEntityItemStackRenderer {
     public void renderByItem(ItemStack stack, float partialTick) {
         ItemMesh mesh = BY_ITEM.get(stack.getItem());
         if (mesh == null) return;
-        mesh.draw(new ItemImpl(stack), view, (texture, glowing, painter) -> {
-            Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation(texture));
-            float x = OpenGlHelper.lastBrightnessX, y = OpenGlHelper.lastBrightnessY;
-            if (glowing) {
-                GlStateManager.disableLighting();
-                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
-            }
-            Tessellator t = Tessellator.getInstance();
-            BufferBuilder b = t.getBuffer();
-            b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_NORMAL);
-            painter.accept((px, py, pz, u, v, nx, ny, nz) -> b.pos(px, py, pz).tex(u, v).normal(nx, ny, nz).endVertex());
-            t.draw();
-            if (glowing) {
-                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, x, y);
-                GlStateManager.enableLighting();
-            }
-        });
+        boolean near = view.isFirstPerson() || view == ItemMesh.View.GUI;
+        mesh.draw(new ItemImpl(stack), view, new Sheets(stack.hasEffect(), near ? 0 : 1, false, false));
+    }
+
+    /** JPG images are read by {@link SmoothTexture}, with their smaller versions; the game reads the rest as they are. */
+    static ResourceLocation texture(String id) {
+        return id.endsWith(".jpg") ? SmoothTexture.of(id) : new ResourceLocation(id);
+    }
+
+    /** Fur and skin of high resolution, always with mipmaps. */
+    static ResourceLocation smooth(String id) {
+        return id.startsWith("minecraft:") ? new ResourceLocation(id) : SmoothTexture.of(id);
     }
 }

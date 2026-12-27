@@ -50,7 +50,11 @@ public final class ItemImpl implements ItemRef {
         if (!value.isEmpty()) {
             if (stack.getTagCompound() == null) stack.setTagCompound(new NBTTagCompound());
             stack.getTagCompound().setString(key, value);
-        } else if (stack.getTagCompound() != null) stack.getTagCompound().removeTag(key);
+        } else if (stack.getTagCompound() != null) {
+            stack.getTagCompound().removeTag(key);
+            // With an empty one it would not stack with those that never had any.
+            if (stack.getTagCompound().isEmpty()) stack.setTagCompound(null);
+        }
     }
 
     @Override

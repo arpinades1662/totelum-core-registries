@@ -1,13 +1,28 @@
 package totelumarpinades.registries.impl;
 
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementProgress;
+import net.minecraft.advancements.PlayerAdvancements;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.server.SPacketSoundEffect;
+import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumParticleTypes;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.event.ForgeEventFactory;
 import totelumarpinades.registries.api.EntityRef;
 import totelumarpinades.registries.api.ItemRef;
+import totelumarpinades.registries.api.Line;
 import totelumarpinades.registries.api.PlayerRef;
+import totelumarpinades.registries.api.WearSlot;
 
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -39,7 +54,18 @@ public final class PlayerImpl implements PlayerRef {
 
     @Override
     public void sendTranslated(String key, Object... args) {
-        player.sendMessage(new TextComponentTranslation(key, args));
+        player.sendMessage(translated(key, args));
+    }
+
+    @Override
+    public void sendHint(String key, Object... args) {
+        player.sendStatusMessage(translated(key, args), true);
+    }
+
+    private static TextComponentTranslation translated(String key, Object... args) {
+        Object[] a = args.clone();
+        for (int i = 0; i < a.length; i++) if (a[i] instanceof Line) a[i] = translated(((Line) a[i]).key, ((Line) a[i]).args);
+        return new TextComponentTranslation(key, a);
     }
 
     private InventoryPlayer inventory() {
@@ -52,6 +78,36 @@ public final class PlayerImpl implements PlayerRef {
     }
 
     @Override
+    public ItemRef offHand() {
+        return new ItemImpl(player.getHeldItemOffhand());
+    }
+
+    @Override
+    public ItemRef inUse() {
+        return new ItemImpl(player.isHandActive() ? player.getActiveItemStack() : ItemStack.EMPTY);
+    }
+
+    @Override
+    public ItemRef worn(WearSlot slot) {
+        return new ItemImpl(player.getItemStackFromSlot(EntityEquipmentSlot.valueOf(slot.name())));
+    }
+
+    @Override
+    public void damageMainHand(int uses) {
+        ItemStack s = player.getHeldItemMainhand(), was = s.copy();
+        if (!(player instanceof EntityPlayerMP) || s.isEmpty()) return;
+        s.damageItem(uses, player);
+        if (!s.isEmpty()) return;
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        ForgeEventFactory.onPlayerDestroyItem(player, was, EnumHand.MAIN_HAND);
+        // The game counts on the computer of the player having broken it too, and does not tell.
+        ((EntityPlayerMP) player).connection.sendPacket(new SPacketSoundEffect(SoundEvents.ENTITY_ITEM_BREAK, player.getSoundCategory(), player.posX, player.posY, player.posZ,
+                0.8f, 0.8f + 0.4f * player.getRNG().nextFloat()));
+        ((WorldServer) player.world).spawnParticle(EnumParticleTypes.ITEM_CRACK, player.posX, player.posY + player.getEyeHeight() - 0.3, player.posZ, 5, 0.1, 0.1, 0.1, 0.05,
+                Item.getIdFromItem(was.getItem()), was.getMetadata());
+    }
+
+    @Override
     public boolean hasInfiniteItems() {
         return player.capabilities.isCreativeMode;
     }
@@ -59,6 +115,17 @@ public final class PlayerImpl implements PlayerRef {
     @Override
     public boolean isSpectator() {
         return player.isSpectator();
+    }
+
+    @Override
+    public boolean award(String advancement) {
+        if (!(player instanceof EntityPlayerMP)) return false;
+        PlayerAdvancements own = ((EntityPlayerMP) player).getAdvancements();
+        Advancement a = ((EntityPlayerMP) player).server.getAdvancementManager().getAdvancement(new ResourceLocation(advancement));
+        AdvancementProgress done = a == null ? null : own.getProgress(a);
+        if (done == null || done.isDone()) return false;
+        for (String c : done.getRemaningCriteria()) own.grantCriterion(a, c);
+        return true;
     }
 
     @Override
@@ -91,8 +158,9 @@ public final class PlayerImpl implements PlayerRef {
 
     @Override
     public void give(ItemRef stack) {
-        ItemStack s = (ItemStack) stack.raw();
-        if (!player.addItemStackToInventory(s) && !s.isEmpty()) player.dropItem(s, false);
+        ItemStack all = (ItemStack) stack.raw();
+        player.addItemStackToInventory(all);
+        while (!all.isEmpty()) player.dropItem(all.splitStack(all.getMaxStackSize()), false);
     }
 
     @Override

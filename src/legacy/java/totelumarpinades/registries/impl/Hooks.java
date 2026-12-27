@@ -11,6 +11,9 @@ import totelumarpinades.registries.api.BlockRef;
 import totelumarpinades.registries.api.Events;
 
 public final class Hooks {
+    /** Someone has come in since the server started. As in the later versions, the worlds count from then on. */
+    static boolean joined;
+
     static String dimension(World world) {
         switch (world.provider.getDimension()) {
             case 0: return "minecraft:overworld";
@@ -21,16 +24,21 @@ public final class Hooks {
     }
 
     static BlockRef ref(World world, BlockPos pos, IBlockState state) {
-        return new BlockRef(dimension(world), pos.getX(), pos.getY(), pos.getZ(), String.valueOf(state.getBlock().getRegistryName()));
+        return new BlockRef(dimension(world), pos.getX(), pos.getY(), pos.getZ(), OldBlocks.name(world, pos, state));
     }
 
     @SubscribeEvent
     public void onTick(TickEvent.ServerTickEvent e) {
-        if (e.phase == TickEvent.Phase.END) Events.SERVER_TICK.fire(Runnable::run);
+        if (e.phase != TickEvent.Phase.END) return;
+        Events.SERVER_TICK.fire(Runnable::run);
+        net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (server == null || !joined) return;
+        for (net.minecraft.world.WorldServer w : server.worlds) Events.WORLD_TICK.fire(x -> x.accept(new WorldImpl(w)));
     }
 
     @SubscribeEvent
     public void onJoin(PlayerEvent.PlayerLoggedInEvent e) {
+        joined = true;
         Events.PLAYER_JOIN.fire(l -> l.accept(new PlayerImpl(e.player)));
     }
 

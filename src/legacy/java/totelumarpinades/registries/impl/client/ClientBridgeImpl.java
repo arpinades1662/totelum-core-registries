@@ -6,10 +6,12 @@ import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.model.ModelBiped;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderIronGolem;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureUtil;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResource;
@@ -30,50 +32,102 @@ import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
 import totelumarpinades.registries.api.EntityRef;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.PlayerRef;
 import totelumarpinades.registries.api.client.Client;
+import totelumarpinades.registries.api.client.CreatureDrawer;
 import totelumarpinades.registries.api.client.HeldControl;
 import totelumarpinades.registries.api.client.ItemMesh;
 import totelumarpinades.registries.api.client.KeyRef;
 import totelumarpinades.registries.api.client.Pixels;
+import totelumarpinades.registries.api.client.Puff;
 import totelumarpinades.registries.api.client.Skin;
 import totelumarpinades.registries.api.client.UiScreen;
+import totelumarpinades.registries.api.client.WearMesh;
 import totelumarpinades.registries.impl.EntityImpl;
 import totelumarpinades.registries.impl.ItemImpl;
 import totelumarpinades.registries.impl.ModBlock;
+import totelumarpinades.registries.impl.OldNames;
 import totelumarpinades.registries.impl.PlayerImpl;
 import totelumarpinades.registries.internal.ClientBridge;
 
 import java.io.IOException;
-import java.util.Locale;
 import java.util.function.Function;
 
 /** Client side of 1.12.2. Loaded by name from {@link ClientBridge}. */
 public final class ClientBridgeImpl implements ClientBridge {
     private static Function<EntityRef, String> golem;
 
+    private volatile boolean reloaded;
+    private int ticks;
+    /** The sensitivity that the player has chosen, while it is another one. */
+    private float usual = Float.NaN;
+
     public ClientBridgeImpl() {
         MinecraftForge.EVENT_BUS.register(this);
         IResourceManager all = Minecraft.getMinecraft().getResourceManager();
-        if (all instanceof IReloadableResourceManager) ((IReloadableResourceManager) all).registerReloadListener(m -> Client.RESOURCES_RELOADED.fire(Runnable::run));
+        // The listeners run in the next tick, when everything has been loaded.
+        if (all instanceof IReloadableResourceManager) ((IReloadableResourceManager) all).registerReloadListener(m -> reloaded = true);
     }
 
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
+        if (reloaded) {
+            reloaded = false;
+            SmoothTexture.forget();
+            Client.RESOURCES_RELOADED.fire(Runnable::run);
+        }
+        SmoothTexture.tidy();
+        Puffs.tick();
+        Beyond.tick();
+        if (ticks++ % 20 == 0) Wearing.sew();
         Client.TICK.fire(Runnable::run);
         steady();
+    }
+
+    /** The game reads the mouse between the two calls of each frame. */
+    @SubscribeEvent
+    public void onFrame(TickEvent.RenderTickEvent e) {
+        GameSettings s = Minecraft.getMinecraft().gameSettings;
+        if (!Float.isNaN(usual)) s.mouseSensitivity = usual;
+        usual = Float.NaN;
+        if (e.phase == TickEvent.Phase.END) return;
+        Lens.next();
+        Beyond.next();
+        Wearing.whole = false;
+        HeldControl c = isPlaying() ? held() : null;
+        float k = c == null ? 1 : Math.max(0, c.sensitivity());
+        if (k == 1) return;
+        usual = s.mouseSensitivity;
+        // It turns as the cube of 0.6 times this, plus 0.2.
+        s.mouseSensitivity = (float) ((Math.cbrt(k) * (0.6 * usual + 0.2) - 0.2) / 0.6);
+    }
+
+    @SubscribeEvent
+    public void onWorldDrawn(RenderWorldLastEvent e) {
+        Puffs.draw(e.getPartialTicks());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void beforePlayer(RenderPlayerEvent.Pre e) {
+        Wearing.whole = true;
+    }
+
+    @SubscribeEvent
+    public void afterPlayer(RenderPlayerEvent.Post e) {
+        Wearing.whole = false;
     }
 
     /** Less sway of the view and the hand when the item asks for it. The game smooths it until the next tick. */
@@ -99,11 +153,15 @@ public final class ClientBridgeImpl implements ClientBridge {
         if (m == HeldControl.Movement.STILL) e.getMovementInput().moveStrafe = 0;
         if (e.getEntityPlayer().isSprinting()) e.getEntityPlayer().setSprinting(false);
     }
+
     @SubscribeEvent
     public void onHud(RenderGameOverlayEvent.Post e) {
-        if (e.getType() != RenderGameOverlayEvent.ElementType.ALL || Minecraft.getMinecraft().player == null) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        // Hidden, the game still draws it under an open screen.
+        if (e.getType() != RenderGameOverlayEvent.ElementType.ALL || mc.player == null || mc.gameSettings.hideGUI) return;
         CanvasImpl canvas = new CanvasImpl();
         Client.HUD.fire(h -> h.draw(canvas, e.getPartialTicks()));
+        GlStateManager.enableDepth();
     }
 
     private static HeldControl held() {
@@ -123,6 +181,11 @@ public final class ClientBridgeImpl implements ClientBridge {
     /** Forge asks before the game counts the click. The button is then read directly: see {@link #down}. */
     @SubscribeEvent
     public void onMouse(MouseEvent e) {
+        if (e.getDwheel() != 0) {
+            HeldControl c = isPlaying() ? held() : null;
+            if (c != null && c.scroll(e.getDwheel() / 120.0)) e.setCanceled(true);
+            return;
+        }
         GameSettings s = Minecraft.getMinecraft().gameSettings;
         int code = e.getButton() - 100;
         if (e.getButton() < 0 || code != s.keyBindAttack.getKeyCode() && code != s.keyBindUseItem.getKeyCode()) return;
@@ -145,10 +208,9 @@ public final class ClientBridgeImpl implements ClientBridge {
         while (key.isPressed()) ;
     }
 
+    /** Asking LWJGL for a key that it does not know, such as the one with &lt; and &gt;, closes the game. */
     private static boolean down(KeyBinding key) {
-        int code = key.getKeyCode();
-        if (code == 0) return false;
-        return code < 0 ? Mouse.isButtonDown(code + 100) : Keyboard.isKeyDown(code);
+        return GameSettings.isKeyDown(key);
     }
 
     /** Holding the buttons also breaks and uses: that goes through the interaction events. */
@@ -188,7 +250,7 @@ public final class ClientBridgeImpl implements ClientBridge {
 
     @Override
     public KeyRef key(String modId, String name, String defaultKey) {
-        KeyBinding key = new KeyBinding("key." + modId + "." + name, code(defaultKey), "key.category." + modId + ".main");
+        KeyBinding key = new KeyBinding("key." + modId + "." + name, KeyNames.code(defaultKey), "key.category." + modId + ".main");
         ClientRegistry.registerKeyBinding(key);
         return new KeyRef() {
             @Override
@@ -208,26 +270,37 @@ public final class ClientBridgeImpl implements ClientBridge {
         };
     }
 
-    private static int code(String name) {
-        switch (name) {
-            case "left.alt": return Keyboard.KEY_LMENU;
-            case "right.alt": return Keyboard.KEY_RMENU;
-            case "left.shift": return Keyboard.KEY_LSHIFT;
-            case "left.control": return Keyboard.KEY_LCONTROL;
-            default: return Keyboard.getKeyIndex(name.toUpperCase(Locale.ROOT));
-        }
-    }
-
     @Override
     public void mesh(Entry<Object> item, ItemMesh mesh) {
         Meshes.add(item, mesh);
     }
 
     @Override
+    public void wear(Entry<Object> item, WearMesh mesh) {
+        Wearing.add(item, mesh);
+    }
+
+    @Override
+    public void creature(Entry<Object> type, CreatureDrawer drawer) {
+        Creatures.add(type, drawer);
+    }
+
+    @Override
+    public void textureLimit(String modId, int pixels) {
+        SmoothTexture.limit(modId, pixels);
+    }
+
+    @Override
+    public void puff(Puff puff) {
+        Puffs.add(puff);
+    }
+
+    @Override
     public void texture(String id, Pixels p) {
         ResourceLocation name = new ResourceLocation(id);
         Minecraft mc = Minecraft.getMinecraft();
-        mc.getTextureManager().deleteTexture(name);
+        // If someone asked for it before it was there, it is the one that the game uses for all that is missing.
+        if (mc.getTextureManager().getTexture(name) != TextureUtil.MISSING_TEXTURE) mc.getTextureManager().deleteTexture(name);
         if (p == null) return;
         DynamicTexture t = new DynamicTexture(p.width, p.height);
         System.arraycopy(p.argb, 0, t.getTextureData(), 0, p.argb.length);
@@ -294,14 +367,14 @@ public final class ClientBridgeImpl implements ClientBridge {
     @Override
     public void sound(String id, float volume, float pitch) {
         Minecraft mc = Minecraft.getMinecraft();
-        SoundEvent sound = SoundEvent.REGISTRY.getObject(new ResourceLocation(id));
+        SoundEvent sound = OldNames.sound(id);
         if (sound != null) mc.getSoundHandler().playSound(new PositionedSoundRecord(sound.getSoundName(), SoundCategory.PLAYERS, volume, pitch, false, 0,
                 ISound.AttenuationType.NONE, 0, 0, 0));
     }
 
     @Override
     public void soundAt(String id, double x, double y, double z, float volume, float pitch) {
-        SoundEvent sound = SoundEvent.REGISTRY.getObject(new ResourceLocation(id));
+        SoundEvent sound = OldNames.sound(id);
         if (sound != null && Minecraft.getMinecraft().world != null) Minecraft.getMinecraft().world.playSound(x, y, z, sound, SoundCategory.PLAYERS, volume, pitch, false);
     }
 

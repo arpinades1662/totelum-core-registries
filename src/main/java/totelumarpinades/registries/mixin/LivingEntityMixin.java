@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import totelumarpinades.registries.impl.EntityHooks;
 
-//? if >=1.21 {
+//? if >=1.21.2 {
 /*import net.minecraft.server.level.ServerLevel;
 *///?}
 
@@ -24,7 +24,7 @@ abstract class LivingEntityMixin {
     @Unique
     private float totelumregistries$change(DamageSource source, float amount) {
         float left = EntityHooks.hurt((LivingEntity) (Object) this, source, amount);
-        totelumregistries$cancelled = amount > 0 && left <= 0;
+        totelumregistries$cancelled = amount > 0 && !(left > 0);
         return left;
     }
 
@@ -61,14 +61,15 @@ abstract class LivingEntityMixin {
     }
     //?}
 
-    //? if >=1.21 {
-    /*@Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
-    private void totelumregistries$drops(ServerLevel level, DamageSource source, CallbackInfo c) {
+    // Only the loot table: what it carried, such as a saddle or a chest, falls anyway.
+    //? if >=1.21.2 {
+    /*@Inject(method = "dropFromLootTable(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;Z)V", at = @At("HEAD"), cancellable = true)
+    private void totelumregistries$drops(ServerLevel level, DamageSource source, boolean byPlayer, CallbackInfo c) {
         if (EntityHooks.drops((LivingEntity) (Object) this)) c.cancel();
     }
     *///?} else {
-    @Inject(method = "dropAllDeathLoot", at = @At("HEAD"), cancellable = true)
-    private void totelumregistries$drops(DamageSource source, CallbackInfo c) {
+    @Inject(method = "dropFromLootTable(Lnet/minecraft/world/damagesource/DamageSource;Z)V", at = @At("HEAD"), cancellable = true)
+    private void totelumregistries$drops(DamageSource source, boolean byPlayer, CallbackInfo c) {
         if (EntityHooks.drops((LivingEntity) (Object) this)) c.cancel();
     }
     //?}

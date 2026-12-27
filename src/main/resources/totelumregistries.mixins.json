@@ -4,7 +4,7 @@
   "package": "${grupo}.mixin",
   "compatibilityLevel": "${java_mixin}",
   "refmap": "${id}.refmap.json",
-  "mixins": ["LivingEntityMixin", "BlockItemMixin"],
+  "mixins": [@comunes@],
   "client": [@cliente@],
   "injectors": {
     "defaultRequire": 1

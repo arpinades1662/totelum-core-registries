@@ -57,10 +57,19 @@ abstract class ArmPoseMixin {
         ((PosedArms) state).totelumregistries$arms(HeldHooks.arms(who));
     }
 
+    //? if neoforge && <1.21.5 {
+    /^// NeoForge asks in another way, and nobody calls the one of the game.
+    @Inject(method = "getArmPose(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/world/entity/HumanoidArm;)Lnet/minecraft/client/model/HumanoidModel$ArmPose;", at = @At("HEAD"), cancellable = true)
+    private static void totelumregistries$pose(AbstractClientPlayer who, net.minecraft.world.entity.HumanoidArm arm, CallbackInfoReturnable<HumanoidModel.ArmPose> c) {
+        if (!HeldHooks.twoHanded(who.getMainHandItem())) return;
+        c.setReturnValue(who.getMainArm() == arm ? HumanoidModel.ArmPose.BOW_AND_ARROW : who.getOffhandItem().isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM);
+    }
+    ^///?} else {
     @Inject(method = "getArmPose(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/client/model/HumanoidModel$ArmPose;", at = @At("HEAD"), cancellable = true)
     private static void totelumregistries$pose(Player who, ItemStack stack, InteractionHand hand, CallbackInfoReturnable<HumanoidModel.ArmPose> c) {
         if (hand == InteractionHand.MAIN_HAND && HeldHooks.twoHanded(stack)) c.setReturnValue(HumanoidModel.ArmPose.BOW_AND_ARROW);
     }
+    //?}
 }
 *///?} elif >=1.21.2 {
 /*@Mixin(PlayerRenderer.class)

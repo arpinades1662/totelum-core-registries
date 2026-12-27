@@ -54,8 +54,17 @@ public interface EntityRef {
     /** Hostile creatures. */
     boolean isMonster();
 
+    /** Peaceful animals of the land, such as cows. @since 1.2.0 */
+    boolean isAnimal();
+
+    /** @since 1.2.0 */
+    boolean isSneaking();
+
     /** Null if it is not a player. */
     PlayerRef asPlayer();
+
+    /** What lies on the ground as an item, or null if this is anything else. @since 1.2.0 */
+    ItemRef stack();
 
     float health();
 
@@ -86,13 +95,36 @@ public interface EntityRef {
 
     void setPlayerCreated(boolean value);
 
-    /** @param attacker may be null. Returns false if it did not take any damage. */
+    /** @param attacker may be null, but then armor does not reduce a blow either. Returns false if it did not take any damage. */
     boolean hurt(EntityRef attacker, Damage kind, float amount);
 
     void setOnFire(int seconds);
 
     /** @param level 0 is level I */
     void addEffect(String id, int ticks, int level);
+
+    /**
+     * Takes it to a point, as the jaws or the arms that hold it would. Call it every tick: it lets go by itself.
+     * Players can only be pulled there; the rest are put there, without looking for blocks in the way. Whoever is
+     * riding gets off. Server only.
+     *
+     * @since 1.2.0
+     */
+    default void hold(double x, double y, double z) {
+    }
+
+    /** A shove, in blocks per second. Server only. @since 1.2.0 */
+    default void push(double x, double y, double z) {
+    }
+
+    /** Ticks that it can still go without breathing: 300 for most when they have just breathed. @since 1.2.0 */
+    default int air() {
+        return 300;
+    }
+
+    /** Server only. In the open air the game gives it back little by little. @since 1.2.0 */
+    default void setAir(int ticks) {
+    }
 
     /** Disappears without dying: no drops. */
     void remove();

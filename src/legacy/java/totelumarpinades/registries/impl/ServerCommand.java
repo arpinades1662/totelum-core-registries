@@ -8,6 +8,7 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
 import totelumarpinades.registries.api.CommandSpec;
 import totelumarpinades.registries.api.PlayerRef;
+import totelumarpinades.registries.api.WorldRef;
 
 import java.util.List;
 
@@ -50,6 +51,11 @@ final class ServerCommand extends CommandBase {
             public PlayerRef player() {
                 return sender.getCommandSenderEntity() instanceof EntityPlayer
                         ? new PlayerImpl((EntityPlayer) sender.getCommandSenderEntity()) : null;
+            }
+
+            @Override
+            public WorldRef world() {
+                return new WorldImpl(sender.getEntityWorld());
             }
 
             @Override

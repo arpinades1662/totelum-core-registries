@@ -10,6 +10,7 @@ authors = "${autor}"
 displayURL = "${web}"
 description = "${descripcion}"
 logoFile = "assets/${id}/icon.png"
+displayTest = "IGNORE_ALL_VERSION"
 
 [[dependencies.${id}]]
 modId = "minecraft"

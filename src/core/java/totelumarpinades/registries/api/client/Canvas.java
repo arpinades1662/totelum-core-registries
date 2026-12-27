@@ -6,6 +6,16 @@ public interface Canvas {
 
     int height();
 
+    /**
+     * Screen pixels that take each unit of this canvas, from the GUI scale of the options. An image made with this in mind
+     * is as sharp as the screen.
+     *
+     * @since 1.2.0
+     */
+    default int scale() {
+        return 1;
+    }
+
     void fill(int x, int y, int width, int height, int argb);
 
     void gradient(int x, int y, int width, int height, int topArgb, int bottomArgb);

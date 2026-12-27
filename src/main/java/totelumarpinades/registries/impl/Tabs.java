@@ -4,6 +4,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.TabSpec;
 
@@ -78,13 +79,13 @@ final class Tabs {
 
     private static ItemStack icon(TabSpec spec) {
         Object item = spec.iconItem();
-        return new ItemStack(item == null ? Items.STONE : (Item) item);
+        return new ItemStack(item == null ? Items.STONE : (ItemLike) item);
     }
 
     //? if >=1.19.3 {
     private static CreativeModeTab.Builder fill(CreativeModeTab.Builder b, TabSpec spec) {
         return b.title(Texts.translated(spec.titleKey())).icon(() -> icon(spec)).displayItems((params, out) -> {
-            for (Entry<Object> e : spec.items()) out.accept((Item) e.get());
+            for (Entry<Object> e : spec.items()) out.accept((ItemLike) e.get());
         });
     }
     //?}

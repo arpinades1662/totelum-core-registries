@@ -18,11 +18,18 @@ public final class Events {
         void accept(PlayerRef player, BlockRef block);
     }
 
+    @FunctionalInterface
+    public interface WorldListener {
+        void accept(WorldRef world);
+    }
+
     /** The world is loaded and players can join. */
     public static final Event<Runnable> SERVER_STARTED = new Event<>();
     public static final Event<Runnable> SERVER_STOPPING = new Event<>();
     /** End of every server tick, 20 times per second. */
     public static final Event<Runnable> SERVER_TICK = new Event<>();
+    /** After {@link #SERVER_TICK}, once per dimension. It starts when the first player joins. @since 1.2.0 */
+    public static final Event<WorldListener> WORLD_TICK = new Event<>();
     public static final Event<PlayerListener> PLAYER_JOIN = new Event<>();
     public static final Event<PlayerListener> PLAYER_LEAVE = new Event<>();
     public static final Event<BlockBreak> BLOCK_BREAK = new Event<>();

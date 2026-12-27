@@ -84,7 +84,7 @@ public final class ItemImpl implements ItemRef {
         });
         *///?} else {
         if (!value.isEmpty()) stack.getOrCreateTag().putString(key, value);
-        else if (stack.getTag() != null) stack.getTag().remove(key);
+        else stack.removeTagKey(key);
         //?}
     }
 

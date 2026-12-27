@@ -38,6 +38,15 @@ public final class ModContext {
         return new TabSpec(this, name);
     }
 
+    /**
+     * Creates a living creature.
+     *
+     * @since 1.2.0
+     */
+    public CreatureSpec creature(String name) {
+        return new CreatureSpec(this, name);
+    }
+
     /** Registers a sound event. The sound still needs its entry in sounds.json. */
     public Entry<Object> sound(String name) {
         String full = Names.id(id, name);

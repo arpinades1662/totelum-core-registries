@@ -27,7 +27,10 @@ public final class EntityEvents {
 
     @FunctionalInterface
     public interface Drops {
-        /** Returns true if it has dropped its own things and the normal ones must not appear. */
+        /**
+         * Returns true if it has dropped its own things and those of its loot table must not appear. What it carried,
+         * such as a saddle or a chest, falls anyway.
+         */
         boolean replace(EntityRef dead);
     }
 
@@ -49,7 +52,7 @@ public final class EntityEvents {
         }
     }
 
-    /** For {@link #hurt}, {@link #death}: every living entity. */
+    /** For {@link #hurt}, {@link #death} and {@link #drops}: every living entity. */
     public static final String ANY = "*";
 
     private static final Map<String, Event<Listener>> TICK = new ConcurrentHashMap<>();
@@ -60,7 +63,7 @@ public final class EntityEvents {
     private EntityEvents() {
     }
 
-    /** End of every tick of the entity. */
+    /** End of every tick of the entity. In 1.12.2, its beginning. */
     public static void tick(String type, Listener listener) {
         TICK.computeIfAbsent(type, k -> new Event<>()).register(listener);
     }
@@ -115,7 +118,11 @@ public final class EntityEvents {
 
     /** Library use only. */
     public static boolean fireDrops(EntityRef e) {
-        Event<Drops> l = DROPS.get(e.type());
-        return l != null && !l.allows(x -> !x.replace(e));
+        boolean replaced = false;
+        for (String type : new String[]{e.type(), ANY}) {
+            Event<Drops> l = DROPS.get(type);
+            if (l != null && !l.allows(x -> !x.replace(e))) replaced = true;
+        }
+        return replaced;
     }
 }

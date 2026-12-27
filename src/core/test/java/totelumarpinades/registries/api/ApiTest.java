@@ -53,6 +53,14 @@ class ApiTest {
     }
 
     @Test
+    void whatIsWornDoesNothingElse() {
+        ModContext mod = Totelum.mod("mod");
+        assertThrows(IllegalStateException.class, () -> mod.item("hat").wear(WearSlot.HEAD, 1, "").stackSize(16).register());
+        assertThrows(IllegalStateException.class, () -> mod.item("hat").wear(WearSlot.HEAD, 1, "").onUse(p -> true).register());
+        assertThrows(IllegalStateException.class, () -> mod.item("hat").wear(WearSlot.HEAD, 1, "").food(4, 0.3f).register());
+    }
+
+    @Test
     void commandArguments() {
         assertEquals(Collections.emptyList(), CommandSpec.split("  "));
         assertEquals(Arrays.asList("a", "b"), CommandSpec.split(" a   b "));

@@ -68,6 +68,12 @@ public final class Raster {
             private final float[] v = new float[4 * 5];
             private float light;
             private int n;
+            private int tint = -1;
+
+            @Override
+            public void color(int argb) {
+                tint = argb;
+            }
 
             @Override
             public void vertex(float x, float y, float z, float tu, float tv, float nx, float ny, float nz) {
@@ -81,8 +87,8 @@ public final class Raster {
                 if (n == 0) light = glowing ? 1 : shade(nx, ny, nz);
                 if (++n < 4) return;
                 n = 0;
-                triangle(texture, light, v, 0, 5, 10);
-                triangle(texture, light, v, 0, 10, 15);
+                triangle(texture, light, tint, v, 0, 5, 10);
+                triangle(texture, light, tint, v, 0, 10, 15);
             }
         };
     }
@@ -94,7 +100,8 @@ public final class Raster {
         return Math.min(1.1F, AMBIENT + 0.6F * key + 0.15F * fill);
     }
 
-    private void triangle(Pixels t, float light, float[] v, int a, int b, int c) {
+    private void triangle(Pixels t, float light, int tint, float[] v, int a, int b, int c) {
+        float red = light * (tint >> 16 & 255) / 255, green = light * (tint >> 8 & 255) / 255, blue = light * (tint & 255) / 255;
         float ax = v[a], ay = v[a + 1], bx = v[b], by = v[b + 1], gx = v[c], gy = v[c + 1];
         float area = (bx - ax) * (gy - ay) - (gx - ax) * (by - ay);
         if (Math.abs(area) < 1e-6F) return;
@@ -114,7 +121,7 @@ public final class Raster {
                 int texel = t.argb[Math.max(0, Math.min(t.height - 1, ty)) * t.width + Math.max(0, Math.min(t.width - 1, tx))];
                 if (texel >>> 24 < 26) continue;
                 depth[at] = z;
-                color[at] = 0xFF000000 | lit(texel >> 16 & 255, light) << 16 | lit(texel >> 8 & 255, light) << 8 | lit(texel & 255, light);
+                color[at] = 0xFF000000 | lit(texel >> 16 & 255, red) << 16 | lit(texel >> 8 & 255, green) << 8 | lit(texel & 255, blue);
             }
         }
     }

@@ -12,11 +12,29 @@ public interface PlayerRef {
     /** Shows plain text in the chat. */
     void sendMessage(String text);
 
-    /** Shows a translated line in the chat. */
+    /** Shows a translated line in the chat. An argument can be a {@link Line}. */
     void sendTranslated(String key, Object... args);
+
+    /** The same, for a moment over the hotbar. @since 1.2.0 */
+    void sendHint(String key, Object... args);
 
     /** What the player holds in the main hand. Never null. */
     ItemRef mainHand();
+
+    /** @since 1.2.0 */
+    ItemRef offHand();
+
+    /** What it is using right now: a spyglass, food, a bow. Never null: empty if nothing. @since 1.2.0 */
+    ItemRef inUse();
+
+    /** What it wears. Never null: empty if nothing. @since 1.2.0 */
+    default ItemRef worn(WearSlot slot) {
+        return ItemRef.of("minecraft:air", 1);
+    }
+
+    /** Wears out the tool in the main hand, which can break. Nothing in creative mode. @since 1.2.0 */
+    default void damageMainHand(int uses) {
+    }
 
     /** True if the player does not spend items, as in creative mode. */
     boolean hasInfiniteItems();
@@ -38,6 +56,16 @@ public interface PlayerRef {
     int countItems(Predicate<String> ids);
 
     boolean takeItems(Predicate<String> ids, int amount);
+
+    /**
+     * Completes an advancement, whatever it asks for. Only on the server.
+     *
+     * @return false if it already had it, or there is no such advancement
+     * @since 1.2.0
+     */
+    default boolean award(String advancement) {
+        return false;
+    }
 
     /** The player as an entity: position, health, world. */
     EntityRef entity();

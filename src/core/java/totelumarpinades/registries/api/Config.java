@@ -1,8 +1,10 @@
 package totelumarpinades.registries.api;
 
+import org.apache.logging.log4j.LogManager;
+
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.Reader;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,7 +17,8 @@ import java.util.function.Supplier;
 /**
  * Settings the player can edit. Declare the values first and then call {@link #load()}.
  *
- * <p>Wrong or missing values go back to their default and the file is rewritten with its comments.
+ * <p>Wrong or missing values go back to their default and the file is rewritten with its comments. If it cannot be read or
+ * written, the log says so and the game goes on: one that cannot be read stays as it is, for the player to mend it.
  */
 public final class Config {
     /** One setting. */
@@ -100,15 +103,18 @@ public final class Config {
 
     public Config load() {
         Properties p = new Properties();
+        boolean read = true;
         if (Files.exists(file)) {
-            try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            // Letters that are not in UTF-8 become a strange one, instead of an error.
+            try (Reader r = new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8)) {
                 p.load(r);
-            } catch (IOException e) {
-                throw new UncheckedIOException("Cannot read " + file, e);
+            } catch (IOException | IllegalArgumentException e) {
+                read = false;
+                LogManager.getLogger(Totelum.ID).error("Cannot read {}: what is missing goes back to its default", file, e);
             }
         }
         for (Value<?> v : values) v.read(p.getProperty(v.key));
-        save();
+        if (read) save();
         return this;
     }
 
@@ -120,10 +126,12 @@ public final class Config {
             text.append(v.key).append('=').append(escape(String.valueOf(v.current))).append("\n\n");
         }
         try {
-            Files.createDirectories(file.toAbsolutePath().getParent());
+            Path folder = file.toAbsolutePath().getParent();
+            // It may be a link to another one, and Java 8 would not take it for a folder.
+            if (!Files.isDirectory(folder)) Files.createDirectories(folder);
             Files.write(file, text.toString().getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot write " + file, e);
+            LogManager.getLogger(Totelum.ID).error("Cannot write {}", file, e);
         }
     }
 

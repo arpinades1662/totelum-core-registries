@@ -6,6 +6,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -27,6 +28,7 @@ public final class NeoForgeEntry {
     public NeoForgeEntry(IEventBus mod) {
         mod.addListener(Registrar::onRegister);
         mod.addListener(Network::onPayloads);
+        mod.addListener((EntityAttributeCreationEvent e) -> ModCreature.attributes(e::put));
         if (Totelum.platform().isClient()) NeoForgeClient.init(mod);
         IEventBus game = NeoForge.EVENT_BUS;
         game.addListener((ServerStartedEvent e) -> Hooks.started());

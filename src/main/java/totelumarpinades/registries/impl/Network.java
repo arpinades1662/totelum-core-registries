@@ -1,5 +1,7 @@
 package totelumarpinades.registries.impl;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,6 +75,19 @@ final class Network {
         return data;
     }
 
+    /** Apart, so that a dedicated server never loads the client. */
+    private static final class Here {
+        /** Whether there is a server, and it would understand what is sent to it. */
+        static boolean heard() {
+            ClientPacketListener server = Minecraft.getInstance().getConnection();
+            //? if neoforge && >=1.20.5 {
+            /*return server != null && server.hasChannel(Payload.TYPE);
+            *///?} else {
+            return server != null;
+            //?}
+        }
+    }
+
     //? if (fabric && >=1.20.5) || neoforge {
     /*static final class Payload implements CustomPacketPayload {
         //? if >=1.20.5 {
@@ -124,7 +139,7 @@ final class Network {
     }
 
     static void toServer(byte[] data) {
-        ClientPlayNetworking.send(new Payload(data));
+        if (Here.heard()) ClientPlayNetworking.send(new Payload(data));
     }
 
     static void toPlayer(ServerPlayer player, byte[] data) {
@@ -153,7 +168,7 @@ final class Network {
     }
 
     static void toServer(byte[] data) {
-        ClientPlayNetworking.send(ID, wrap(data));
+        if (Here.heard()) ClientPlayNetworking.send(ID, wrap(data));
     }
 
     static void toPlayer(ServerPlayer player, byte[] data) {
@@ -164,11 +179,13 @@ final class Network {
     // ---------------------------------------------------------------- NeoForge
     //? if neoforge && >=1.20.5 {
     /*static void onPayloads(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("1");
+        if (!Registrar.used()) registrar = registrar.optional();
         //? if >=1.21.7 {
         /^// With a single handler, these versions leave the client without one.
-        event.registrar("1").playBidirectional(Payload.TYPE, Payload.CODEC, Network::handle, Network::handle);
+        registrar.playBidirectional(Payload.TYPE, Payload.CODEC, Network::handle, Network::handle);
         ^///?} else {
-        event.registrar("1").playBidirectional(Payload.TYPE, Payload.CODEC, Network::handle);
+        registrar.playBidirectional(Payload.TYPE, Payload.CODEC, Network::handle);
         //?}
     }
 
@@ -178,6 +195,7 @@ final class Network {
     }
 
     static void toServer(byte[] data) {
+        if (!Here.heard()) return;
         //? if >=1.21.7 {
         /^net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new Payload(data));
         ^///?} else {
@@ -186,19 +204,22 @@ final class Network {
     }
 
     static void toPlayer(ServerPlayer player, byte[] data) {
-        PacketDistributor.sendToPlayer(player, new Payload(data));
+        // NeoForge throws if the client does not know the message. The fake players of other mods have no channel to ask.
+        if (player.connection.getConnection().channel() == null || player.connection.hasChannel(Payload.TYPE)) PacketDistributor.sendToPlayer(player, new Payload(data));
     }
     *///?}
     //? if neoforge && <1.20.5 {
     /*static void onPayloads(RegisterPayloadHandlerEvent event) {
-        event.registrar(Totelum.ID).versioned("1").play(ID, buf -> new Payload(read(buf)), handlers -> handlers
+        var registrar = event.registrar(Totelum.ID).versioned("1");
+        if (!Registrar.used()) registrar = registrar.optional();
+        registrar.play(ID, buf -> new Payload(read(buf)), handlers -> handlers
                 .server((payload, context) -> context.workHandler().execute(() -> context.player()
                         .ifPresent(p -> Channel.receiveOnServer(new PlayerImpl(p), payload.data))))
                 .client((payload, context) -> context.workHandler().execute(() -> Channel.receiveOnClient(payload.data))));
     }
 
     static void toServer(byte[] data) {
-        PacketDistributor.SERVER.noArg().send(new Payload(data));
+        if (Here.heard()) PacketDistributor.SERVER.noArg().send(new Payload(data));
     }
 
     static void toPlayer(ServerPlayer player, byte[] data) {
@@ -225,7 +246,11 @@ final class Network {
     }
     *///?}
     //? if forge && >=1.20.2 {
-    /*private static final SimpleChannel CHANNEL = ChannelBuilder.named(ID).networkProtocolVersion(1).simpleChannel();
+    /*private static final SimpleChannel CHANNEL = ChannelBuilder.named(ID).networkProtocolVersion(1).acceptedVersions(Network::accepts).simpleChannel();
+
+    private static boolean accepts(net.minecraftforge.network.Channel.VersionTest.Status status, int version) {
+        return status == net.minecraftforge.network.Channel.VersionTest.Status.PRESENT ? version == 1 : !Registrar.used();
+    }
 
     static void init() {
         CHANNEL.messageBuilder(Message.class, 0).encoder(Message::write).decoder(Message::decode)
@@ -238,7 +263,7 @@ final class Network {
     }
 
     static void toServer(byte[] data) {
-        CHANNEL.send(new Message(data), PacketDistributor.SERVER.noArg());
+        if (Here.heard()) CHANNEL.send(new Message(data), PacketDistributor.SERVER.noArg());
     }
 
     static void toPlayer(ServerPlayer player, byte[] data) {
@@ -246,8 +271,12 @@ final class Network {
     }
     *///?}
     //? if forge && <1.20.2 {
-    /*private static final SimpleChannel CHANNEL =
-            NetworkRegistry.newSimpleChannel(ID, () -> "1", "1"::equals, "1"::equals);
+    /*private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(ID, () -> "1", Network::accepts, Network::accepts);
+
+    // The versions of this channel are numbers. If the other side does not have it, Forge asks with words of its own.
+    private static boolean accepts(String version) {
+        return version.equals("1") || !Registrar.used() && !version.matches("\\d+");
+    }
 
     static void init() {
         CHANNEL.registerMessage(0, Message.class, Message::write, Message::decode, Network::handle);
@@ -263,7 +292,7 @@ final class Network {
     }
 
     static void toServer(byte[] data) {
-        CHANNEL.sendToServer(new Message(data));
+        if (Here.heard()) CHANNEL.sendToServer(new Message(data));
     }
 
     static void toPlayer(ServerPlayer player, byte[] data) {

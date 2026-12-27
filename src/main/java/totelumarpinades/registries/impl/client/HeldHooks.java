@@ -60,6 +60,17 @@ public final class HeldHooks {
         return c == null ? normal : c.zoom();
     }
 
+    public static float sensitivity() {
+        HeldControl c = current();
+        return c == null ? 1 : c.sensitivity();
+    }
+
+    /** If the item keeps the wheel for itself. */
+    public static boolean scroll(double amount) {
+        HeldControl c = current();
+        return c != null && Client.isPlaying() && c.scroll(amount);
+    }
+
     public static HeldControl.Movement movement() {
         HeldControl c = current();
         return c == null ? HeldControl.Movement.FREE : c.movement();

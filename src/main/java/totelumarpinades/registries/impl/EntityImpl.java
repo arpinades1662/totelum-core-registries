@@ -6,12 +6,16 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import totelumarpinades.registries.api.EntityRef;
+import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.PlayerRef;
 import totelumarpinades.registries.api.WorldRef;
 
@@ -100,10 +104,22 @@ public final class EntityImpl implements EntityRef {
 
     @Override
     public float pitch() {
+        return pitch(e);
+    }
+
+    public static float pitch(Entity e) {
         //? if >=1.17 {
         return e.getXRot();
         //?} else {
         /*return e.xRot;
+        *///?}
+    }
+
+    public static boolean grounded(Entity e) {
+        //? if >=1.20 {
+        return e.onGround();
+        //?} else {
+        /*return e.isOnGround();
         *///?}
     }
 
@@ -134,8 +150,23 @@ public final class EntityImpl implements EntityRef {
     }
 
     @Override
+    public boolean isAnimal() {
+        return e.getType().getCategory() == MobCategory.CREATURE;
+    }
+
+    @Override
+    public boolean isSneaking() {
+        return e.isShiftKeyDown();
+    }
+
+    @Override
     public PlayerRef asPlayer() {
         return e instanceof Player ? new PlayerImpl((Player) e) : null;
+    }
+
+    @Override
+    public ItemRef stack() {
+        return e instanceof ItemEntity ? new ItemImpl(((ItemEntity) e).getItem()) : null;
     }
 
     @Override
@@ -265,6 +296,56 @@ public final class EntityImpl implements EntityRef {
         *///?} else {
         living().addEffect(new MobEffectInstance(effect, ticks, level));
         //?}
+    }
+
+    /** With a number that is not one, whatever it touched would be lost: the game could not save it. */
+    static boolean real(double x, double y, double z) {
+        return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z);
+    }
+
+    @Override
+    public void hold(double x, double y, double z) {
+        if (!real(x, y, z)) return;
+        if (e.isPassenger()) e.stopRiding();
+        e.fallDistance = 0;
+        if (e instanceof ModCreature) {
+            ((ModCreature) e).held(x, y, z);
+        } else if (e instanceof Player) {
+            // Its own computer moves it: from here it can only be pulled.
+            Vec3 way = new Vec3(x - e.getX(), y - e.getY(), z - e.getZ());
+            double far = way.length();
+            e.setDeltaMovement(far > 0.6 ? way.scale(0.6 / far) : way);
+            tell();
+        } else {
+            e.setPos(x, y, z);
+            e.setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
+    @Override
+    public void push(double x, double y, double z) {
+        if (!real(x, y, z)) return;
+        e.setDeltaMovement(e.getDeltaMovement().add(x / 20, y / 20, z / 20));
+        tell();
+    }
+
+    /** So that the clients, and the player who is pushed, find out. */
+    private void tell() {
+        //? if >=26.3 {
+        /*e.syncVelocity = true;
+        *///?} else {
+        e.hurtMarked = true;
+        //?}
+    }
+
+    @Override
+    public int air() {
+        return e.getAirSupply();
+    }
+
+    @Override
+    public void setAir(int ticks) {
+        e.setAirSupply(ticks);
     }
 
     @Override

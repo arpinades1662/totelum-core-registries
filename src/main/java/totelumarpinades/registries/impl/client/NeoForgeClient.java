@@ -5,8 +5,12 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 //? if >=26.4 {
-/^import net.neoforged.neoforge.client.event.RenderHudEvent;
+/^import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.client.event.RenderHudEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 ^///?} else {
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 //?}
 //? if >=1.20.5 {
@@ -27,6 +31,11 @@ public final class NeoForgeClient {
             ^///?}
             Keys.flush(e::register);
         });
+        //? if >=26.4 {
+        /^mod.addListener((RegisterEvent e) -> e.register(ClientRegistries.ENTITY_RENDERER, to -> Creatures.register((type, drawer) -> to.register(BuiltInRegistries.ENTITY_TYPE.getKey(type), drawer))));
+        ^///?} else {
+        mod.addListener((EntityRenderersEvent.RegisterRenderers e) -> Creatures.register(e::registerEntityRenderer));
+        //?}
         IEventBus game = NeoForge.EVENT_BUS;
         //? if >=1.20.5 {
         /^game.addListener((ClientTickEvent.Post e) -> ClientHooks.tick());

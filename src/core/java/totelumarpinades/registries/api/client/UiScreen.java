@@ -50,6 +50,16 @@ public abstract class UiScreen {
         return false;
     }
 
+    /**
+     * A key was pressed. Returns true if it did something; Escape closes the screen if this does not take it.
+     *
+     * @param key its name in the game without "key.keyboard.": for example "left", "page.down", "home", "a" or "1"
+     * @since 1.2.0
+     */
+    public boolean key(String key) {
+        return false;
+    }
+
     public void closed() {
     }
 

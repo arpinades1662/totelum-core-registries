@@ -15,6 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import totelumarpinades.registries.api.ItemSpec;
+import totelumarpinades.registries.api.Totelum;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -23,14 +24,31 @@ import java.util.function.Consumer;
 import net.minecraft.world.InteractionResultHolder;
 //?}
 //? if >=1.21.2 {
-/*import net.minecraft.core.registries.Registries;
+/*import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
+*///?}
+//? if >=1.21.4 {
+/*import net.minecraft.world.item.equipment.EquipmentAssets;
 *///?}
 //? if >=1.21.5 {
 /*import net.minecraft.world.item.component.TooltipDisplay;
 *///?}
 
 final class ModItem extends Item {
+    /** Of what is worn: as leather. */
+    static final int WORN_ENCHANTMENT = 15;
+
     private final ItemSpec spec;
 
     ModItem(ItemSpec spec) {
@@ -48,7 +66,7 @@ final class ModItem extends Item {
         return p;
     }
 
-    private static Item.Properties properties(ItemSpec s) {
+    static Item.Properties properties(ItemSpec s) {
         Item.Properties p = base(s.modId(), s.name(), s.tab());
         if (s.durability() > 0) p.durability(s.durability());
         else p.stacksTo(s.stackSize());
@@ -65,8 +83,41 @@ final class ModItem extends Item {
             //?}
             p.food(food.build());
         }
+        //? if >=1.21.2 {
+        /*if (s.wearSlot() != null) wear(p, s);
+        *///?}
         return p;
     }
+
+    //? if >=1.21.2 {
+    /*// There is no class for what is worn: it is in its data.
+    private static void wear(Item.Properties p, ItemSpec s) {
+        ArmorType type = type(s);
+        ResourceLocation id = Ids.of("minecraft:armor." + type.getName()), look = Ids.of(Totelum.ID + ":mesh");
+        p.attributes(ItemAttributeModifiers.builder().add(Attributes.ARMOR, new AttributeModifier(id, s.protection(), AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.bySlot(type.getSlot())).build());
+        p.enchantable(WORN_ENCHANTMENT);
+        SoundEvent sound = (SoundEvent) Ids.find("minecraft:sound_event", s.wearSound());
+        Equippable.Builder how = Equippable.builder(type.getSlot()).setEquipSound(sound == null ? SoundEvents.ARMOR_EQUIP_LEATHER : BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound));
+        // Nobody has images with this name, and then the game draws nothing: Client.wear does. Without a name it would put the item itself on the head.
+        //? if >=1.21.4 {
+        how.setAsset(ResourceKey.create(EquipmentAssets.ROOT_ID, look));
+        //?} else {
+        /^how.setModel(look);
+        ^///?}
+        p.component(DataComponents.EQUIPPABLE, how.build());
+        Object repair = s.repair() == null ? null : Ids.find("minecraft:item", s.repair());
+        if (repair != null) p.repairable((Item) repair);
+    }
+
+    private static ArmorType type(ItemSpec s) {
+        switch (s.wearSlot()) {
+            case HEAD: return ArmorType.HELMET;
+            case CHEST: return ArmorType.CHESTPLATE;
+            case LEGS: return ArmorType.LEGGINGS;
+            default: return ArmorType.BOOTS;
+        }
+    }
+    *///?}
 
     //? if >=1.21.2 {
     /*@Override
@@ -107,7 +158,7 @@ final class ModItem extends Item {
         return spec.glint() != null && spec.glint().test(new ItemImpl(stack)) || super.isFoil(stack);
     }
 
-    private void lines(ItemStack stack, Consumer<Component> out) {
+    static void lines(ItemSpec spec, ItemStack stack, Consumer<Component> out) {
         for (String key : spec.tooltip()) out.accept(Texts.translated(key).copy().withStyle(ChatFormatting.GRAY));
         if (spec.info() != null) spec.info().accept(new ItemImpl(stack), line -> out.accept(Texts.plain(line).copy().withStyle(ChatFormatting.GRAY)));
     }
@@ -115,17 +166,17 @@ final class ModItem extends Item {
     //? if >=1.21.5 {
     /*@Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
-        lines(stack, out);
+        lines(spec, stack, out);
     }
     *///?} elif >=1.20.5 {
     /*@Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> out, TooltipFlag flag) {
-        lines(stack, out::add);
+        lines(spec, stack, out::add);
     }
     *///?} else {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> out, TooltipFlag flag) {
-        lines(stack, out::add);
+        lines(spec, stack, out::add);
     }
     //?}
 }

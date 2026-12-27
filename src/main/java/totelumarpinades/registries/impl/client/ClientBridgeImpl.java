@@ -11,11 +11,14 @@ import net.minecraft.world.entity.player.PlayerModelPart;
 import totelumarpinades.registries.api.EntityRef;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.PlayerRef;
+import totelumarpinades.registries.api.client.CreatureDrawer;
 import totelumarpinades.registries.api.client.ItemMesh;
 import totelumarpinades.registries.api.client.KeyRef;
 import totelumarpinades.registries.api.client.Pixels;
+import totelumarpinades.registries.api.client.Puff;
 import totelumarpinades.registries.api.client.Skin;
 import totelumarpinades.registries.api.client.UiScreen;
+import totelumarpinades.registries.api.client.WearMesh;
 import totelumarpinades.registries.impl.Ids;
 import totelumarpinades.registries.impl.PlayerImpl;
 import totelumarpinades.registries.internal.ClientBridge;
@@ -35,6 +38,11 @@ public final class ClientBridgeImpl implements ClientBridge {
     }
 
     @Override
+    public void wear(Entry<Object> item, WearMesh mesh) {
+        Wearing.add(item, mesh);
+    }
+
+    @Override
     public void texture(String id, Pixels pixels) {
         Textures.set(id, pixels);
     }
@@ -47,6 +55,16 @@ public final class ClientBridgeImpl implements ClientBridge {
     @Override
     public void golemTexture(Function<EntityRef, String> texture) {
         Textures.golem = texture;
+    }
+
+    @Override
+    public void creature(Entry<Object> type, CreatureDrawer drawer) {
+        Creatures.add(type, drawer);
+    }
+
+    @Override
+    public void textureLimit(String modId, int pixels) {
+        SmoothTexture.limit(modId, pixels);
     }
 
     @Override
@@ -86,6 +104,11 @@ public final class ClientBridgeImpl implements ClientBridge {
         SoundEvent sound = (SoundEvent) Ids.find("minecraft:sound_event", id);
         if (sound == null || Minecraft.getInstance().level == null) return;
         Minecraft.getInstance().level.playLocalSound(x, y, z, sound, SoundSource.PLAYERS, volume, pitch, false);
+    }
+
+    @Override
+    public void puff(Puff puff) {
+        Puffs.add(puff);
     }
 
     @Override

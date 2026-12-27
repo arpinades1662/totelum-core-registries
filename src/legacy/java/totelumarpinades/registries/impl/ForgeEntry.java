@@ -11,15 +11,31 @@ import net.minecraftforge.fml.common.event.FMLServerStartedEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.network.NetworkCheckHandler;
+import net.minecraftforge.fml.common.versioning.DefaultArtifactVersion;
 import net.minecraftforge.fml.relauncher.Side;
 import totelumarpinades.registries.api.CommandSpec;
 import totelumarpinades.registries.api.Events;
 import totelumarpinades.registries.api.RegistryIds;
 import totelumarpinades.registries.api.Totelum;
+import totelumarpinades.registries.impl.client.Creatures;
+
+import java.util.Map;
 
 /** Entry point for 1.12.2. The version comes from mcmod.info. */
 @Mod(modid = Totelum.ID, acceptedMinecraftVersions = "[1.12.2]")
 public final class ForgeEntry {
+    /**
+     * Whether to play with someone that has these mods. The versions of the library get along from 1.2.0 on, and a client can do without
+     * it if no mod has registered anything. A client without Forge has no mods: Forge asks about it before anyone can register.
+     */
+    @NetworkCheckHandler
+    public static boolean accepts(Map<String, String> mods, Side side) {
+        String version = mods.get(Totelum.ID);
+        if (version != null) return new DefaultArtifactVersion(version).compareTo(new DefaultArtifactVersion("1.2.0")) >= 0;
+        return side == Side.SERVER || !mods.isEmpty() && !Registrar.used();
+    }
+
     @Mod.EventHandler
     public void construct(FMLConstructionEvent e) {
         Network.init();
@@ -44,6 +60,7 @@ public final class ForgeEntry {
     @Mod.EventHandler
     public void stopping(FMLServerStoppingEvent e) {
         Events.SERVER_STOPPING.fire(Runnable::run);
+        Hooks.joined = false;
     }
 
     /** In 1.12.2 each item has to ask for its model; from 1.13 the game does it. */
@@ -53,6 +70,7 @@ public final class ForgeEntry {
         public static void models(ModelRegistryEvent e) {
             Registrar.registered(RegistryIds.ITEM).forEach(o -> ModelLoader.setCustomModelResourceLocation((Item) o, 0,
                     new ModelResourceLocation(((Item) o).getRegistryName(), "inventory")));
+            Creatures.register();
         }
     }
 }

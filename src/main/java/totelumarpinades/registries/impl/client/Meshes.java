@@ -2,20 +2,20 @@ package totelumarpinades.registries.impl.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.client.Brush;
 import totelumarpinades.registries.api.client.ItemMesh;
+import totelumarpinades.registries.impl.Ids;
 import totelumarpinades.registries.impl.ItemImpl;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 //? if <1.21.4 {
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import totelumarpinades.registries.impl.Ids;
 //?}
 
 /** Items that draw themselves: from BlockEntityWithoutLevelRenderer up to 1.21.3 and as a special model from 1.21.4. */
@@ -23,6 +23,8 @@ public final class Meshes {
     static final int FULL_BRIGHT = 0xF000F0;
 
     private static final Map<Object, ItemMesh> BY_ITEM = new ConcurrentHashMap<>();
+    /** Items with images that arrive later and get sharper. */
+    private static final Set<Object> SMOOTH = ConcurrentHashMap.newKeySet();
 
     private Meshes() {
     }
@@ -51,14 +53,82 @@ public final class Meshes {
         }
     }
 
-    static void vertex(PoseStack.Pose pose, VertexConsumer out, int light, int overlay, float x, float y, float z, float u, float v, float nx, float ny, float nz) {
+    /** Draws an item in its own space. */
+    static void draw(ItemMesh mesh, ItemStack stack, ItemMesh.View where, boolean shiny, PoseStack pose, Sheets to, int light, int overlay) {
+        boolean near = where.isFirstPerson() || where == ItemMesh.View.GUI;
+        mesh.draw(new ItemImpl(stack), where, to.layers(stack, shiny, pose, light, overlay, near ? 0 : 1, false));
+    }
+
+    //? if <1.21.4 {
+    /** Returns false if the item has no mesh. */
+    public static boolean draw(ItemStack stack, String view, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        ItemMesh mesh = of(stack);
+        if (mesh == null) return false;
+        draw(mesh, stack, view(view), stack.hasFoil(), pose, new Sheets(buffers), light, overlay);
+        return true;
+    }
+    //?}
+
+    /** JPG images are read by {@link SmoothTexture}: the game only knows PNG. */
+    static ResourceLocation texture(ItemStack of, String id) {
+        return id.endsWith(".jpg") ? soft(of, id) : Ids.of(id);
+    }
+
+    /** Fur and skin of high resolution, always with mipmaps. */
+    static ResourceLocation smooth(ItemStack of, String id) {
+        return id.startsWith("minecraft:") ? Ids.of(id) : soft(of, id);
+    }
+
+    private static ResourceLocation soft(ItemStack of, String id) {
+        SMOOTH.add(of.getItem());
+        return SmoothTexture.of(id);
+    }
+
+    /** It changes when the item looks different, which is when a better image of it arrives. */
+    static int looks(ItemStack stack) {
+        return SMOOTH.contains(stack.getItem()) ? SmoothTexture.changes() : 0;
+    }
+
+    /** Blocks to the camera. 0 in the inventory, where things are drawn many times bigger than in the world. */
+    static float distance(PoseStack.Pose at, float unit) {
+        float[] m = new float[16];
+        Poses.read(at.pose(), m, 0);
+        return Poses.size(m) > 4 * unit ? 0 : (float) Math.sqrt(m[12] * m[12] + m[13] * m[13] + m[14] * m[14]);
+    }
+
+    /** A corner that is already in its place. */
+    static void corner(VertexConsumer out, float x, float y, float z, int argb, float u, float v, int overlay, int light, float nx, float ny, float nz) {
         //? if >=1.21 {
-        /*out.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
-        *///?} elif >=1.20.5 {
-        /*out.vertex(pose, x, y, z).color(255, 255, 255, 255).uv(u, v).overlayCoords(overlay).uv2(light).normal(pose, nx, ny, nz).endVertex();
+        /*out.addVertex(x, y, z, argb, u, v, overlay, light, nx, ny, nz);
         *///?} else {
-        out.vertex(pose.pose(), x, y, z).color(255, 255, 255, 255).uv(u, v).overlayCoords(overlay).uv2(light).normal(pose.normal(), nx, ny, nz).endVertex();
+        out.vertex(x, y, z, (argb >> 16 & 255) / 255f, (argb >> 8 & 255) / 255f, (argb & 255) / 255f, (argb >>> 24) / 255f, u, v, overlay, light, nx, ny, nz);
         //?}
+    }
+
+    /** The brush of everything that does not glow. */
+    static Brush brush(PoseStack.Pose pose, VertexConsumer out, int light, int overlay) {
+        return new Brush() {
+            private int a = 255, r = 255, g = 255, b = 255;
+
+            @Override
+            public void color(int argb) {
+                a = argb >>> 24;
+                r = argb >> 16 & 255;
+                g = argb >> 8 & 255;
+                b = argb & 255;
+            }
+
+            @Override
+            public void vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz) {
+                //? if >=1.21 {
+                /*out.addVertex(pose, x, y, z).setColor(r, g, b, a).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
+                *///?} elif >=1.20.5 {
+                /*out.vertex(pose, x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(overlay).uv2(light).normal(pose, nx, ny, nz).endVertex();
+                *///?} else {
+                out.vertex(pose.pose(), x, y, z).color(r, g, b, a).uv(u, v).overlayCoords(overlay).uv2(light).normal(pose.normal(), nx, ny, nz).endVertex();
+                //?}
+            }
+        };
     }
 
     /**
@@ -91,22 +161,4 @@ public final class Meshes {
         out.vertex(pose.pose(), f[i], f[i + 1], f[i + 2]).color(255, 255, 255, 255).uv(f[i + 3], f[i + 4]).uv2(FULL_BRIGHT).endVertex();
         //?}
     }
-
-    //? if <1.21.4 {
-    /** Returns false if the item has no mesh. */
-    public static boolean draw(ItemStack stack, String view, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        ItemMesh mesh = of(stack);
-        if (mesh == null) return false;
-        PoseStack.Pose at = pose.last();
-        mesh.draw(new ItemImpl(stack), view(view), (texture, glowing, painter) -> {
-            if (glowing) {
-                painter.accept(glow(at, buffers.getBuffer(RenderType.text(Ids.of(texture)))));
-                return;
-            }
-            VertexConsumer out = ItemRenderer.getFoilBuffer(buffers, RenderType.entityCutout(Ids.of(texture)), false, stack.hasFoil());
-            painter.accept((x, y, z, u, v, nx, ny, nz) -> vertex(at, out, light, overlay, x, y, z, u, v, nx, ny, nz));
-        });
-        return true;
-    }
-    //?}
 }

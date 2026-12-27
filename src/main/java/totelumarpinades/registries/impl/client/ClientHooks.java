@@ -18,8 +18,11 @@ public final class ClientHooks {
     static void tick() {
         if (reloaded) {
             reloaded = false;
+            SmoothTexture.forget();
             Client.RESOURCES_RELOADED.fire(Runnable::run);
         }
+        SmoothTexture.tidy();
+        Puffs.tick();
         Client.TICK.fire(Runnable::run);
         HeldHooks.steady();
     }

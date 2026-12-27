@@ -1,6 +1,7 @@
 package totelumarpinades.registries.internal;
 
 import totelumarpinades.registries.api.BlockSpec;
+import totelumarpinades.registries.api.CreatureSpec;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.ItemSpec;
@@ -26,6 +27,8 @@ public interface Bridge {
     Object createBlockItem(BlockSpec spec, Object block);
 
     Object createSound(String id);
+
+    Object createCreature(CreatureSpec spec);
 
     void createTab(TabSpec spec);
 

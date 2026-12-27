@@ -1,12 +1,13 @@
 package totelumarpinades.registries.impl.client;
 
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.input.Mouse;
 import totelumarpinades.registries.api.client.UiScreen;
 
 import java.io.IOException;
 
-/** The Minecraft screen that carries a {@link UiScreen}. */
+/** The Minecraft screen that carries a {@link UiScreen}. What the game gives it when drawing is the time since the last frame, not the part of a tick. */
 final class HostScreen extends GuiScreen {
     private final UiScreen ui;
     private int lastX;
@@ -37,8 +38,9 @@ final class HostScreen extends GuiScreen {
     }
 
     @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTick) {
-        ui.draw(new CanvasImpl(), mouseX, mouseY, partialTick);
+    public void drawScreen(int mouseX, int mouseY, float sinceLast) {
+        ui.draw(new CanvasImpl(), mouseX, mouseY, mc.getRenderPartialTicks());
+        GlStateManager.enableDepth();
     }
 
     @Override
@@ -53,6 +55,11 @@ final class HostScreen extends GuiScreen {
         ui.drag(x, y, button, x - lastX, y - lastY);
         lastX = x;
         lastY = y;
+    }
+
+    @Override
+    protected void keyTyped(char typed, int code) throws IOException {
+        if (!ui.key(KeyNames.name(code))) super.keyTyped(typed, code);
     }
 
     @Override

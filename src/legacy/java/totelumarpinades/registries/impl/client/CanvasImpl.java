@@ -27,6 +27,11 @@ final class CanvasImpl implements Canvas {
     }
 
     @Override
+    public int scale() {
+        return size.getScaleFactor();
+    }
+
+    @Override
     public void fill(int x, int y, int width, int height, int argb) {
         Gui.drawRect(x, y, x + width, y + height, argb);
         GlStateManager.color(1, 1, 1, 1);
@@ -52,6 +57,8 @@ final class CanvasImpl implements Canvas {
 
     @Override
     public void text(String text, int x, int y, int argb, boolean shadow) {
+        // The game takes a color that can hardly be seen for a solid one.
+        if ((argb & 0xFC000000) == 0) return;
         GlStateManager.enableBlend();
         mc.fontRenderer.drawString(text, x, y, argb, shadow);
         GlStateManager.color(1, 1, 1, 1);

@@ -1,5 +1,6 @@
 package totelumarpinades.registries.impl;
 
+import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -21,7 +22,7 @@ final class Tabs {
             @Override
             public ItemStack createIcon() {
                 Object item = spec.iconItem();
-                return new ItemStack(item == null ? Items.APPLE : (Item) item);
+                return item instanceof Block ? new ItemStack((Block) item) : new ItemStack(item == null ? Items.APPLE : (Item) item);
             }
         });
     }

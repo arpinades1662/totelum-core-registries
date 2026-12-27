@@ -5,6 +5,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -37,6 +38,11 @@ public final class ForgeEntry {
     /^public ForgeEntry(FMLJavaModLoadingContext context) {
         Network.init();
         RegisterEvent.getBus(context.getModBusGroup()).addListener(Registrar::onRegister);
+        //? if >=1.21.9 {
+        /^¹EntityAttributeCreationEvent.BUS.addListener(e -> ModCreature.attributes(e::put));
+        ¹^///?} else {
+        EntityAttributeCreationEvent.getBus(context.getModBusGroup()).addListener(e -> ModCreature.attributes(e::put));
+        //?}
         if (Totelum.platform().isClient()) ForgeClient.init(context.getModBusGroup());
         ServerStartedEvent.BUS.addListener(e -> Hooks.started());
         ServerStoppingEvent.BUS.addListener(e -> Hooks.stopping());
@@ -50,12 +56,22 @@ public final class ForgeEntry {
     ^///?} else {
     public ForgeEntry() {
         Network.init();
+        // The list of servers does not cross out those with another version of this library, or without it. Later, mods.toml says it.
+        //? if >=1.17 && <1.18.2 {
+        /^net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(net.minecraftforge.fml.IExtensionPoint.DisplayTest.class,
+                () -> new net.minecraftforge.fml.IExtensionPoint.DisplayTest(() -> "", (version, network) -> true));
+        ^///?}
+        //? if <1.17 {
+        /^net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(net.minecraftforge.fml.ExtensionPoint.DISPLAYTEST,
+                () -> org.apache.commons.lang3.tuple.Pair.of(() -> "", (version, network) -> true));
+        ^///?}
         IEventBus mod = FMLJavaModLoadingContext.get().getModEventBus();
         //? if >=1.19 {
         mod.addListener(Registrar::onRegister);
         //?} else {
         /^mod.register(new Registrar.Listener());
         ^///?}
+        mod.addListener((EntityAttributeCreationEvent e) -> ModCreature.attributes(e::put));
         //? if >=1.19.3 && <1.20 {
         /^mod.addListener(Tabs::onTabs);
         ^///?}

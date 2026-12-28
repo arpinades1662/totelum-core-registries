@@ -349,6 +349,73 @@ public final class EntityImpl implements EntityRef {
     }
 
     @Override
+    public double attribute(Attribute a) {
+        AttributeInstance i = living() == null ? null : living().getAttribute(Fighting.attribute(a));
+        return i == null ? 0 : i.getValue();
+    }
+
+    @Override
+    public double baseAttribute(Attribute a) {
+        AttributeInstance i = living() == null ? null : living().getAttribute(Fighting.attribute(a));
+        return i == null ? 0 : i.getBaseValue();
+    }
+
+    @Override
+    public double bareAttribute(Attribute a) {
+        return living() == null ? 0 : Fighting.bare(living(), a);
+    }
+
+    @Override
+    public void modify(Attribute a, String id, boolean times, double amount) {
+        if (living() != null) Fighting.modify(living(), a, id, times, amount);
+    }
+
+    @Override
+    public ItemRef gear(totelumarpinades.registries.api.GearSlot slot) {
+        return new ItemImpl(living() == null ? net.minecraft.world.item.ItemStack.EMPTY : living().getItemBySlot(Fighting.slot(slot)));
+    }
+
+    @Override
+    public void setGear(totelumarpinades.registries.api.GearSlot slot, ItemRef stack, float chance) {
+        if (e instanceof Mob) Fighting.setGear((Mob) e, slot, (net.minecraft.world.item.ItemStack) stack.raw(), chance);
+    }
+
+    @Override
+    public Arms arms() {
+        return living() == null ? Arms.NONE : Fighting.arms(living());
+    }
+
+    @Override
+    public boolean showsArmor() {
+        return living() != null && Fighting.showsArmor(living());
+    }
+
+    @Override
+    public boolean isNeutral() {
+        return e instanceof net.minecraft.world.entity.NeutralMob;
+    }
+
+    @Override
+    public boolean isIn(String tag) {
+        return Fighting.typeIn(e, tag);
+    }
+
+    @Override
+    public boolean addEffect(String id, int ticks, int level, boolean particles) {
+        return living() != null && Fighting.effect(living(), id, ticks, level, particles);
+    }
+
+    @Override
+    public void setTarget(EntityRef target) {
+        if (e instanceof Mob) ((Mob) e).setTarget(target == null ? null : (LivingEntity) target.raw());
+    }
+
+    @Override
+    public void wake() {
+        if (e instanceof Player && ((Player) e).isSleeping()) ((Player) e).stopSleepInBed(true, true);
+    }
+
+    @Override
     public void remove() {
         //? if >=1.17 {
         e.discard();

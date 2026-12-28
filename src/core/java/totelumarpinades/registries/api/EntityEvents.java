@@ -55,12 +55,28 @@ public final class EntityEvents {
     /** For {@link #hurt}, {@link #death} and {@link #drops}: every living entity. */
     public static final String ANY = "*";
 
+    private static final Event<Listener> APPEAR = new Event<>();
     private static final Map<String, Event<Listener>> TICK = new ConcurrentHashMap<>();
     private static final Map<String, Event<Hurt>> HURT = new ConcurrentHashMap<>();
     private static final Map<String, Event<Death>> DEATH = new ConcurrentHashMap<>();
     private static final Map<String, Event<Drops>> DROPS = new ConcurrentHashMap<>();
 
     private EntityEvents() {
+    }
+
+    /**
+     * A living thing that is not a player has come into the world, at the end of that same tick: the game and the other mods
+     * have already given it what they had to. Also each time that it loads again, so mark it with a tag.
+     *
+     * @since 1.3.0
+     */
+    public static void appear(Listener listener) {
+        APPEAR.register(listener);
+    }
+
+    /** Library use only. */
+    public static void fireAppear(EntityRef e) {
+        APPEAR.fire(x -> x.accept(e));
     }
 
     /** End of every tick of the entity. In 1.12.2, its beginning. */

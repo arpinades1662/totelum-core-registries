@@ -7,6 +7,7 @@ import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLConstructionEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartedEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppingEvent;
@@ -18,6 +19,7 @@ import totelumarpinades.registries.api.CommandSpec;
 import totelumarpinades.registries.api.Events;
 import totelumarpinades.registries.api.RegistryIds;
 import totelumarpinades.registries.api.Totelum;
+import totelumarpinades.registries.internal.ClientBridge;
 import totelumarpinades.registries.impl.client.Creatures;
 
 import java.util.Map;
@@ -44,6 +46,12 @@ public final class ForgeEntry {
         MinecraftForge.EVENT_BUS.register(new EntityHooks());
     }
 
+    /** The events of the client come from there, also for a mod that asks for nothing else. */
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent e) {
+        if (e.getSide() == Side.CLIENT) ClientBridge.get();
+    }
+
     @Mod.EventHandler
     public void starting(FMLServerStartingEvent e) {
         CommandSpec.all().forEach(c -> e.registerServerCommand(new ServerCommand(c)));
@@ -61,6 +69,7 @@ public final class ForgeEntry {
     public void stopping(FMLServerStoppingEvent e) {
         Events.SERVER_STOPPING.fire(Runnable::run);
         Hooks.joined = false;
+        EntityHooks.forget();
     }
 
     /** In 1.12.2 each item has to ask for its model; from 1.13 the game does it. */

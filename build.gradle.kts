@@ -19,7 +19,7 @@ if (stonecutter.current.project.endsWith("-forge") && stonecutter.current.parsed
 
 // The mixins of this node; each class has the same condition in its first line.
 val commonMixins = listOf("LivingEntityMixin", "ServerPlayerMixin", "BlockItemMixin") + (if (stonecutter.current.project.endsWith("-fabric")) listOf("PlayerListMixin") else listOf())
-val clientMixins = listOf("GolemTextureMixin", "ReloadMixin", "ClicksMixin", "ZoomMixin", "CrosshairMixin", "HandMixin", "InputMixin", "SprintMixin", "MouseMixin") +
+val clientMixins = listOf("GolemTextureMixin", "ReloadMixin", "ClicksMixin", "ZoomMixin", "CrosshairMixin", "HandMixin", "InputMixin", "SprintMixin", "MouseMixin", "InventoryMixin") +
     (if (stonecutter.current.parsed < "1.21.9") listOf() else listOf("BobMixin", "PuffMixin")) +
     (if (stonecutter.current.parsed < "1.21.6") listOf() else if (stonecutter.current.parsed < "26.2") listOf("GlBufferMixin") else listOf("FeaturesMixin")) +
     listOf("ArmPoseMixin", "ArmsMixin", "WearMixin", "WearArmMixin") +

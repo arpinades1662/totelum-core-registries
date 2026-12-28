@@ -89,6 +89,16 @@ public final class ItemImpl implements ItemRef {
     }
 
     @Override
+    public void enchant(totelumarpinades.registries.api.WorldRef world, int level) {
+        if (world.raw() instanceof net.minecraft.server.level.ServerLevel) Fighting.enchant(stack, (net.minecraft.server.level.ServerLevel) world.raw(), level);
+    }
+
+    @Override
+    public boolean isIn(String tag) {
+        return Fighting.itemIn(stack, tag);
+    }
+
+    @Override
     public Object raw() {
         return stack;
     }

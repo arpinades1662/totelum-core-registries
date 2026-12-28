@@ -122,6 +122,45 @@ public interface WorldRef {
     /** Server only: where this world is saved. All its dimensions share it. @since 1.2.0 */
     File folder();
 
+    // Since 1.3.0.
+
+    /**
+     * Server only: puts a mob as the game would, with the gear that it brings, if it fits there. A piglin does not turn into a
+     * zombie out of the Nether. It does not look at the light or at the ground.
+     *
+     * @return null if it does not fit
+     * @since 1.3.0
+     */
+    default EntityRef spawnReady(String type, double x, double y, double z, float yaw) {
+        return null;
+    }
+
+    /**
+     * Server only: the game tries to make monsters appear there, those of that place and with all its rules, except the one
+     * about how many there can be. Most times nothing comes out.
+     *
+     * @return those that have appeared
+     * @since 1.3.0
+     */
+    default List<EntityRef> spawnNaturally(double x, double y, double z) {
+        return java.util.Collections.emptyList();
+    }
+
+    /** Server only: monsters that the game counts in this dimension. @since 1.3.0 */
+    default int monsters() {
+        return 0;
+    }
+
+    /** Server only: how many have to be there for the game to stop making more. @since 1.3.0 */
+    default int monsterLimit() {
+        return 0;
+    }
+
+    /** Server only: whether the game rules let monsters appear on their own. @since 1.3.0 */
+    default boolean spawnsMobs() {
+        return true;
+    }
+
     /** The native world. */
     Object raw();
 

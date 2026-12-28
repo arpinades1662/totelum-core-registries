@@ -9,6 +9,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
@@ -20,13 +21,35 @@ import totelumarpinades.registries.api.EntityEvents;
 
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Queue;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 public final class EntityHooks {
     /** What is left of the breath of those to whom someone has taken it, on the server. */
     private static final Map<Entity, Integer> BREATH = new WeakHashMap<>();
     /** What the listeners decided when the hit began; used when Forge lets the amount be changed. */
     private final Map<EntityLivingBase, Float> scale = new WeakHashMap<>();
+
+    /** Those that have come in this tick. */
+    private static final Queue<EntityLivingBase> NEW = new ConcurrentLinkedQueue<>();
+
+    @SubscribeEvent
+    public void onEnter(EntityJoinWorldEvent e) {
+        if (!e.getWorld().isRemote && e.getEntity() instanceof EntityLivingBase && !(e.getEntity() instanceof EntityPlayer)) NEW.add((EntityLivingBase) e.getEntity());
+    }
+
+    static void appeared() {
+        // Only those that were there: a listener can bring more.
+        for (int left = NEW.size(); left > 0; left--) {
+            EntityLivingBase who = NEW.poll();
+            if (who != null && who.isEntityAlive()) EntityEvents.fireAppear(new EntityImpl(who));
+        }
+    }
+
+    static void forget() {
+        NEW.clear();
+    }
 
     static boolean absolute(DamageSource s) {
         return s.canHarmInCreative();

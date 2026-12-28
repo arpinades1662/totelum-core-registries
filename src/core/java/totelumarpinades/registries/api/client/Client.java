@@ -28,6 +28,15 @@ public final class Client {
     /** Drawn over the game, under any open screen. Not called with the HUD hidden. */
     public static final Event<Hud> HUD = new Event<>();
 
+    @FunctionalInterface
+    public interface InventoryPart {
+        /** @param left where the picture of the inventory begins, wherever it is @param mouseX far away if the mouse carries something */
+        void draw(Canvas canvas, int left, int top, int mouseX, int mouseY);
+    }
+
+    /** Drawn on the survival inventory, under its items; in 1.12.2, over them. @since 1.3.0 */
+    public static final Event<InventoryPart> INVENTORY = new Event<>();
+
     /** The resource packs have changed or have been loaded again. Textures read before may be old. */
     public static final Event<Runnable> RESOURCES_RELOADED = new Event<>();
 

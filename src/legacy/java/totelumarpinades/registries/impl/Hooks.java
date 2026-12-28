@@ -30,6 +30,7 @@ public final class Hooks {
     @SubscribeEvent
     public void onTick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
+        EntityHooks.appeared();
         Events.SERVER_TICK.fire(Runnable::run);
         net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
         if (server == null || !joined) return;

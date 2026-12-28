@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+- What any item of any mod is worth in a fight: armor, toughness, damage, speed, set and enchantments (`Gear`).
+- Mobs can be dressed, armed, enchanted and made stronger (`EntityRef.setGear`, `ItemRef.enchant`, `EntityRef.modify`), and it is known how each one fights (`EntityRef.arms`).
+- `EntityEvents.appear`: every living thing that enters the world, once it is ready.
+- Mobs can be spawned as the game does it, one by one or by the rules of each place, and the monsters of a world can be counted against its limit (`WorldRef.spawnReady`, `spawnNaturally`, `monsters`, `monsterLimit`).
+- Players: their hotbar and the time they have played.
+- Something of your own in the inventory of the player (`Client.INVENTORY`) and tooltips in any drawing (`Canvas.tooltip`).
+- `ItemRef.wrap`: the one of a native stack, for those who work with the API of another mod.
+- All of it in every version. 1.12.2 has no item or creature tags, so `isIn` always says no there.
+- Fixed in 1.12.2: the events of the client (`Client.HUD`, `Client.TICK`…) never came if no mod had a key, a screen or a model of its own.
+
 ## 1.2.0
 
 - Creatures: living animals with their own size, senses and mind (`MOD.creature`), the same code in every version.

@@ -24,6 +24,16 @@ public interface PlayerRef {
     /** @since 1.2.0 */
     ItemRef offHand();
 
+    /** What is in one of the nine places of the hotbar, from 0 to 8. @since 1.3.0 */
+    default ItemRef hotbar(int place) {
+        return ItemRef.of("minecraft:air", 1);
+    }
+
+    /** Server only: ticks played in this world, those from before the mod too. @since 1.3.0 */
+    default long playedTicks() {
+        return 0;
+    }
+
     /** What it is using right now: a spyglass, food, a bow. Never null: empty if nothing. @since 1.2.0 */
     ItemRef inUse();
 

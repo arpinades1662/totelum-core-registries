@@ -72,8 +72,23 @@ public final class BridgeImpl implements Bridge {
     }
 
     @Override
+    public ItemRef wrapStack(Object nativeStack) {
+        return new ItemImpl((net.minecraft.world.item.ItemStack) nativeStack);
+    }
+
+    @Override
     public ItemRef newStack(String id, int count) {
         return ItemImpl.create(id, count);
+    }
+
+    @Override
+    public totelumarpinades.registries.api.Gear gear(ItemRef stack) {
+        return Fighting.gear((net.minecraft.world.item.ItemStack) stack.raw());
+    }
+
+    @Override
+    public java.util.List<totelumarpinades.registries.api.Gear> allGear() {
+        return Fighting.allGear();
     }
 
     @Override

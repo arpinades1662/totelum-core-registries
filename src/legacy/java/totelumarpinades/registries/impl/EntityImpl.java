@@ -12,6 +12,7 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
@@ -19,6 +20,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.Vec3d;
 import totelumarpinades.registries.api.EntityRef;
+import totelumarpinades.registries.api.GearSlot;
 import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.PlayerRef;
 import totelumarpinades.registries.api.WorldRef;
@@ -169,6 +171,8 @@ public final class EntityImpl implements EntityRef {
             case ATTACK_DAMAGE: return SharedMonsterAttributes.ATTACK_DAMAGE;
             case MOVEMENT_SPEED: return SharedMonsterAttributes.MOVEMENT_SPEED;
             case ARMOR: return SharedMonsterAttributes.ARMOR;
+            case ARMOR_TOUGHNESS: return SharedMonsterAttributes.ARMOR_TOUGHNESS;
+            case FOLLOW_RANGE: return SharedMonsterAttributes.FOLLOW_RANGE;
             default: return SharedMonsterAttributes.KNOCKBACK_RESISTANCE;
         }
     }
@@ -282,6 +286,70 @@ public final class EntityImpl implements EntityRef {
     @Override
     public void setAir(int ticks) {
         EntityHooks.air(e, ticks);
+    }
+
+    @Override
+    public double attribute(Attribute a) {
+        IAttributeInstance i = living() == null ? null : living().getEntityAttribute(find(a));
+        return i == null ? 0 : i.getAttributeValue();
+    }
+
+    @Override
+    public double baseAttribute(Attribute a) {
+        IAttributeInstance i = living() == null ? null : living().getEntityAttribute(find(a));
+        return i == null ? 0 : i.getBaseValue();
+    }
+
+    @Override
+    public double bareAttribute(Attribute a) {
+        return living() == null ? 0 : Fighting.bare(living(), find(a));
+    }
+
+    @Override
+    public void modify(Attribute a, String id, boolean times, double amount) {
+        if (living() != null) Fighting.modify(living(), find(a), id, times, amount);
+    }
+
+    @Override
+    public ItemRef gear(GearSlot slot) {
+        return new ItemImpl(living() == null ? ItemStack.EMPTY : living().getItemStackFromSlot(Fighting.slot(slot)));
+    }
+
+    @Override
+    public void setGear(GearSlot slot, ItemRef stack, float chance) {
+        if (!(e instanceof EntityLiving)) return;
+        e.setItemStackToSlot(Fighting.slot(slot), (ItemStack) stack.raw());
+        ((EntityLiving) e).setDropChance(Fighting.slot(slot), chance);
+    }
+
+    @Override
+    public Arms arms() {
+        return living() == null ? Arms.NONE : Fighting.arms(living());
+    }
+
+    @Override
+    public boolean showsArmor() {
+        return living() != null && Fighting.showsArmor(living());
+    }
+
+    @Override
+    public boolean isNeutral() {
+        return Fighting.neutral(e);
+    }
+
+    @Override
+    public boolean addEffect(String id, int ticks, int level, boolean particles) {
+        return living() != null && Fighting.effect(living(), id, ticks, level, particles);
+    }
+
+    @Override
+    public void setTarget(EntityRef target) {
+        if (e instanceof EntityLiving) ((EntityLiving) e).setAttackTarget(target == null ? null : (EntityLivingBase) target.raw());
+    }
+
+    @Override
+    public void wake() {
+        if (e instanceof EntityPlayer && ((EntityPlayer) e).isPlayerSleeping()) ((EntityPlayer) e).wakeUpPlayer(true, true, false);
     }
 
     @Override

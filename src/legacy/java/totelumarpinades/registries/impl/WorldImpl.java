@@ -263,6 +263,31 @@ public final class WorldImpl implements WorldRef {
     }
 
     @Override
+    public EntityRef spawnReady(String type, double x, double y, double z, float yaw) {
+        return world instanceof WorldServer ? Fighting.spawnReady((WorldServer) world, type, x, y, z, yaw) : null;
+    }
+
+    @Override
+    public List<EntityRef> spawnNaturally(double x, double y, double z) {
+        return world instanceof WorldServer ? Fighting.spawnNaturally((WorldServer) world, new BlockPos(x, y, z)) : new ArrayList<>();
+    }
+
+    @Override
+    public int monsters() {
+        return world instanceof WorldServer ? Fighting.monsters((WorldServer) world) : 0;
+    }
+
+    @Override
+    public int monsterLimit() {
+        return world instanceof WorldServer ? Fighting.monsterLimit((WorldServer) world) : 0;
+    }
+
+    @Override
+    public boolean spawnsMobs() {
+        return !world.isRemote && world.getGameRules().getBoolean("doMobSpawning");
+    }
+
+    @Override
     public File folder() {
         return world.getSaveHandler().getWorldDirectory();
     }

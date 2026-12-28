@@ -23,6 +23,25 @@ public final class EntityHooks {
         return !WorldImpl.of(e).isClientSide();
     }
 
+    /** Those that have come in this tick. */
+    private static final java.util.Queue<LivingEntity> NEW = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    public static void joined(net.minecraft.world.entity.Entity e) {
+        if (e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && onServer((LivingEntity) e)) NEW.add((LivingEntity) e);
+    }
+
+    static void appeared() {
+        // Only those that were there: a listener can bring more.
+        for (int left = NEW.size(); left > 0; left--) {
+            LivingEntity e = NEW.poll();
+            if (e != null && e.isAlive()) EntityEvents.fireAppear(new EntityImpl(e));
+        }
+    }
+
+    static void forget() {
+        NEW.clear();
+    }
+
     public static void tick(LivingEntity e) {
         if (onServer(e) && EntityEvents.ticks(Ids.ofEntity(e.getType()))) EntityEvents.fireTick(new EntityImpl(e));
     }

@@ -73,6 +73,9 @@ public final class HostScreen extends Screen {
     /*@Override
     public void render(PoseStack pose, int mouseX, int mouseY, float sinceLast) {
         ui.draw(new CanvasImpl(pose), mouseX, mouseY, ClientHooks.partialTick());
+        //? if <1.19.4 {
+        /^CanvasImpl.late(pose, mouseX, mouseY);
+        ^///?}
     }
     *///?}
 

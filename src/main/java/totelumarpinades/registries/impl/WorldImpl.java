@@ -330,6 +330,31 @@ public final class WorldImpl implements WorldRef {
     }
 
     @Override
+    public EntityRef spawnReady(String type, double x, double y, double z, float yaw) {
+        return level instanceof ServerLevel ? Fighting.spawnReady((ServerLevel) level, type, x, y, z, yaw) : null;
+    }
+
+    @Override
+    public List<EntityRef> spawnNaturally(double x, double y, double z) {
+        return level instanceof ServerLevel ? Fighting.spawnNaturally((ServerLevel) level, pos(x, y, z)) : new ArrayList<>();
+    }
+
+    @Override
+    public int monsters() {
+        return level instanceof ServerLevel ? Fighting.monsters((ServerLevel) level) : 0;
+    }
+
+    @Override
+    public int monsterLimit() {
+        return level instanceof ServerLevel ? Fighting.monsterLimit((ServerLevel) level) : 0;
+    }
+
+    @Override
+    public boolean spawnsMobs() {
+        return level instanceof ServerLevel && Fighting.spawnsMobs((ServerLevel) level);
+    }
+
+    @Override
     public File folder() {
         return ((ServerLevel) level).getServer().getWorldPath(LevelResource.ROOT).toFile();
     }

@@ -40,6 +40,7 @@ public final class NeoForgeEntry {
             if (e.phase == TickEvent.Phase.END) Hooks.tick();
         });
         //?}
+        game.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> EntityHooks.joined(e.getEntity()));
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> Hooks.join(e.getEntity()));
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Hooks.leave(e.getEntity()));
         game.addListener((RegisterCommandsEvent e) -> ServerCommands.register(e.getDispatcher()));

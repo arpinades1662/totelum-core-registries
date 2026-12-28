@@ -47,6 +47,7 @@ public final class ForgeEntry {
         ServerStartedEvent.BUS.addListener(e -> Hooks.started());
         ServerStoppingEvent.BUS.addListener(e -> Hooks.stopping());
         TickEvent.ServerTickEvent.Post.BUS.addListener(e -> Hooks.tick());
+        net.minecraftforge.event.entity.EntityJoinLevelEvent.BUS.addListener((net.minecraftforge.event.entity.EntityJoinLevelEvent e) -> EntityHooks.joined(e.getEntity()));
         PlayerEvent.PlayerLoggedInEvent.BUS.addListener(e -> Hooks.join((Player) e.getEntity()));
         PlayerEvent.PlayerLoggedOutEvent.BUS.addListener(e -> Hooks.leave((Player) e.getEntity()));
         RegisterCommandsEvent.BUS.addListener(e -> ServerCommands.register(e.getDispatcher()));
@@ -87,6 +88,11 @@ public final class ForgeEntry {
         game.addListener((TickEvent.ServerTickEvent e) -> {
             if (e.phase == TickEvent.Phase.END) Hooks.tick();
         });
+        //? if >=1.19 {
+        game.addListener((net.minecraftforge.event.entity.EntityJoinLevelEvent e) -> EntityHooks.joined(e.getEntity()));
+        //?} else {
+        /^game.addListener((net.minecraftforge.event.entity.EntityJoinWorldEvent e) -> EntityHooks.joined(e.getEntity()));
+        ^///?}
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> Hooks.join((Player) e.getEntity()));
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Hooks.leave((Player) e.getEntity()));
         game.addListener((RegisterCommandsEvent e) -> ServerCommands.register(e.getDispatcher()));

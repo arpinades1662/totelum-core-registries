@@ -156,6 +156,35 @@ public final class CanvasImpl implements Canvas {
     }
 
     @Override
+    public void tooltip(java.util.List<String> lines) {
+        //? if >=26.2 {
+        /*if (mc.gui.screen() == null || lines.isEmpty()) return;
+        *///?} else {
+        if (mc.screen == null || lines.isEmpty()) return;
+        //?}
+        java.util.List<net.minecraft.util.FormattedCharSequence> all = new java.util.ArrayList<>();
+        for (String l : lines) all.add(totelumarpinades.registries.impl.Texts.plain(l).getVisualOrderText());
+        //? if >=1.21.6 {
+        /*g.setTooltipForNextFrame(font(), all, (int) mc.mouseHandler.getScaledXPos(mc.getWindow()), (int) mc.mouseHandler.getScaledYPos(mc.getWindow()));
+        *///?} elif >=1.19.4 {
+        mc.screen.setTooltipForNextRenderPass(all);
+        //?} else {
+        /*waiting = all;
+        *///?}
+    }
+
+    //? if <1.19.4 {
+    /*private static java.util.List<net.minecraft.util.FormattedCharSequence> waiting;
+
+    // These versions do not keep it for the end of the drawing: what came later would cover it.
+    public static void late(PoseStack g, int mouseX, int mouseY) {
+        Minecraft mc = Minecraft.getInstance();
+        if (waiting != null && mc.screen != null) mc.screen.renderTooltip(g, waiting, mouseX, mouseY);
+        waiting = null;
+    }
+    *///?}
+
+    @Override
     public void item(String id, int x, int y) {
         ItemStack stack = (ItemStack) ItemRef.of(id, 1).raw();
         if (stack.isEmpty()) return;

@@ -26,9 +26,11 @@ public final class Hooks {
     static void stopping() {
         Events.SERVER_STOPPING.fire(Runnable::run);
         server = null;
+        EntityHooks.forget();
     }
 
     static void tick() {
+        EntityHooks.appeared();
         Events.SERVER_TICK.fire(Runnable::run);
         if (server == null) return;
         for (ServerLevel l : server.getAllLevels()) Events.WORLD_TICK.fire(x -> x.accept(new WorldImpl(l)));

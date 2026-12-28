@@ -84,6 +84,22 @@ final class CanvasImpl implements Canvas {
         Gui.drawScaledCustomSizeModalRect(x, y, u, v, regionWidth, regionHeight, width, height, textureWidth, textureHeight);
     }
 
+    private static java.util.List<String> waiting;
+
+    @Override
+    public void tooltip(java.util.List<String> lines) {
+        if (mc.currentScreen != null && !lines.isEmpty()) waiting = lines;
+    }
+
+    /** When the screen has been drawn: what came later would cover it. */
+    static void late(net.minecraft.client.gui.GuiScreen screen, int mouseX, int mouseY) {
+        if (waiting != null) {
+            screen.drawHoveringText(waiting, mouseX, mouseY);
+            GlStateManager.disableLighting();
+        }
+        waiting = null;
+    }
+
     @Override
     public void item(String id, int x, int y) {
         ItemStack stack = (ItemStack) ItemRef.of(id, 1).raw();

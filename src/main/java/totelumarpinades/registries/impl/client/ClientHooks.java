@@ -33,6 +33,16 @@ public final class ClientHooks {
         Client.HUD.fire(h -> h.draw(canvas, partial));
     }
 
+    /** From InventoryMixin. */
+    public static void inventory(CanvasImpl canvas, int left, int top, int mouseX, int mouseY) {
+        //? if >=1.17 {
+        boolean free = Minecraft.getInstance().player.containerMenu.getCarried().isEmpty();
+        //?} else {
+        /*boolean free = Minecraft.getInstance().player.inventory.getCarried().isEmpty();
+        *///?}
+        Client.INVENTORY.fire(p -> p.draw(canvas, left, top, free ? mouseX : -10000, free ? mouseY : -10000));
+    }
+
     private static boolean hidden() {
         //? if >=26.2 {
         /*return Minecraft.getInstance().gui.hud.isHidden();

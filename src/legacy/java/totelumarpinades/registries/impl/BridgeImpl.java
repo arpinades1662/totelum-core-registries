@@ -9,12 +9,14 @@ import net.minecraft.util.SoundEvent;
 import totelumarpinades.registries.api.BlockSpec;
 import totelumarpinades.registries.api.CreatureSpec;
 import totelumarpinades.registries.api.Entry;
+import totelumarpinades.registries.api.Gear;
 import totelumarpinades.registries.api.ItemRef;
 import totelumarpinades.registries.api.ItemSpec;
 import totelumarpinades.registries.api.Platform;
 import totelumarpinades.registries.api.TabSpec;
 import totelumarpinades.registries.internal.Bridge;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /** 1.12.2 side of the library. Loaded by name from {@link Bridge}. */
@@ -66,6 +68,21 @@ public final class BridgeImpl implements Bridge {
     @Override
     public void createTab(TabSpec spec) {
         Tabs.create(spec);
+    }
+
+    @Override
+    public ItemRef wrapStack(Object nativeStack) {
+        return new ItemImpl((net.minecraft.item.ItemStack) nativeStack);
+    }
+
+    @Override
+    public Gear gear(ItemRef stack) {
+        return Fighting.gear((net.minecraft.item.ItemStack) stack.raw());
+    }
+
+    @Override
+    public List<Gear> allGear() {
+        return Fighting.allGear();
     }
 
     @Override

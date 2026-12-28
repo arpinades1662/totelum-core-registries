@@ -84,6 +84,16 @@ public final class PlayerImpl implements PlayerRef {
     }
 
     @Override
+    public ItemRef hotbar(int place) {
+        return new ItemImpl(place < 0 || place > 8 ? ItemStack.EMPTY : inventory().getItem(place));
+    }
+
+    @Override
+    public long playedTicks() {
+        return player instanceof ServerPlayer ? Fighting.playedTicks((ServerPlayer) player) : 0;
+    }
+
+    @Override
     public ItemRef inUse() {
         return new ItemImpl(player.isUsingItem() ? player.getUseItem() : ItemStack.EMPTY);
     }

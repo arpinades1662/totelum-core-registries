@@ -5,8 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderIronGolem;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
@@ -27,6 +29,8 @@ import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraftforge.client.event.FOVUpdateEvent;
+import net.minecraftforge.client.event.GuiContainerEvent;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.InputUpdateEvent;
 import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.MouseEvent;
@@ -152,6 +156,27 @@ public final class ClientBridgeImpl implements ClientBridge {
         e.getMovementInput().moveForward = Math.max(-1, Math.min(most, m == HeldControl.Movement.STILL ? 0 : e.getMovementInput().moveForward));
         if (m == HeldControl.Movement.STILL) e.getMovementInput().moveStrafe = 0;
         if (e.getEntityPlayer().isSprinting()) e.getEntityPlayer().setSprinting(false);
+    }
+
+    /** Under what the mouse carries. The game has moved everything to the corner of the inventory. */
+    @SubscribeEvent
+    public void onInventory(GuiContainerEvent.DrawForeground e) {
+        if (!(e.getGuiContainer() instanceof GuiInventory)) return;
+        int left = e.getGuiContainer().getGuiLeft(), top = e.getGuiContainer().getGuiTop();
+        boolean free = Minecraft.getMinecraft().player.inventory.getItemStack().isEmpty();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(-left, -top, 0);
+        RenderHelper.disableStandardItemLighting();
+        GlStateManager.disableDepth();
+        Client.INVENTORY.fire(p -> p.draw(new CanvasImpl(), left, top, free ? e.getMouseX() : -10000, free ? e.getMouseY() : -10000));
+        GlStateManager.enableDepth();
+        RenderHelper.enableGUIStandardItemLighting();
+        GlStateManager.popMatrix();
+    }
+
+    @SubscribeEvent
+    public void onScreenDrawn(GuiScreenEvent.DrawScreenEvent.Post e) {
+        CanvasImpl.late(e.getGui(), e.getMouseX(), e.getMouseY());
     }
 
     @SubscribeEvent

@@ -2,7 +2,11 @@ package totelumarpinades.registries.impl;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
+import net.minecraft.world.World;
 import totelumarpinades.registries.api.ItemRef;
+import totelumarpinades.registries.api.WorldRef;
+import totelumarpinades.registries.api.WorldRef;
 
 public final class ItemImpl implements ItemRef {
     private final ItemStack stack;
@@ -55,6 +59,11 @@ public final class ItemImpl implements ItemRef {
             // With an empty one it would not stack with those that never had any.
             if (stack.getTagCompound().isEmpty()) stack.setTagCompound(null);
         }
+    }
+
+    @Override
+    public void enchant(WorldRef world, int level) {
+        if (!world.isClient()) Fighting.enchant(stack, ((World) world.raw()).rand, level);
     }
 
     @Override

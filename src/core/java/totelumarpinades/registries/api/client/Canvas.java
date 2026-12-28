@@ -30,6 +30,10 @@ public interface Canvas {
     /** Part of a texture. For example "mymod:textures/gui/table.png". */
     void image(String texture, int x, int y, int width, int height, float u, float v, int regionWidth, int regionHeight, int textureWidth, int textureHeight);
 
+    /** A box with lines next to the mouse, over everything else. Only on screens. @since 1.3.0 */
+    default void tooltip(java.util.List<String> lines) {
+    }
+
     /** The icon of an item. Does nothing if the item does not exist in this version. */
     void item(String id, int x, int y);
 }

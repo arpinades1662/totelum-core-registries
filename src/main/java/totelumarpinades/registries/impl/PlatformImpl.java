@@ -56,6 +56,8 @@ final class PlatformImpl implements Platform {
         return FabricLoader.getInstance().isDevelopmentEnvironment();
         //?} elif neoforge && >=1.21.9 {
         /*return !FMLEnvironment.isProduction();
+        *///?} elif forge && <1.16.4 {
+        /*return !"srg".equals(FMLEnvironment.naming);
         *///?} else {
         /*return !FMLEnvironment.production;
         *///?}

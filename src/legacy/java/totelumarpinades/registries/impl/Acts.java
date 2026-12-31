@@ -57,7 +57,7 @@ final class Acts {
     }
 
     static EnumRarity rarity(ItemSpec spec) {
-        return EnumRarity.valueOf(spec.rarity().name());
+        return EnumRarity.valueOf(spec.rarity().name()/*? if <1.8 {*//*.toLowerCase(java.util.Locale.ROOT)*//*?}*/);
     }
 
     @SideOnly(Side.CLIENT)

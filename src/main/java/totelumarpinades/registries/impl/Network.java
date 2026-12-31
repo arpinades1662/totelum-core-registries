@@ -8,17 +8,22 @@ import net.minecraft.server.level.ServerPlayer;
 import totelumarpinades.registries.api.Channel;
 import totelumarpinades.registries.api.Totelum;
 
-//? if fabric {
+//? if fabric && ((>=1.14.4 && <1.15) || (>=1.15.2 && <1.16) || >=1.16.4) {
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 //?}
-//? if fabric && <1.20.5 {
+//? if fabric && (<1.14.4 || (>=1.15 && <1.15.2) || (>=1.16 && <1.16.4)) {
+/*import io.netty.buffer.Unpooled;
+import net.fabricmc.fabric.api.network.ClientSidePacketRegistry;
+import net.fabricmc.fabric.api.network.ServerSidePacketRegistry;
+*///?}
+//? if fabric && <1.20.5 && ((>=1.14.4 && <1.15) || (>=1.15.2 && <1.16) || >=1.16.4) {
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 //?}
 //? if fabric && >=1.20.5 {
 /*import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 *///?}
-//? if (fabric && >=1.20.5) || neoforge {
+//? if (fabric && >=1.20.5) || (neoforge && >=1.20.4) {
 /*import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 *///?}
 //? if (fabric || neoforge) && >=1.20.5 {
@@ -27,7 +32,12 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 //? if neoforge {
 /*import net.neoforged.neoforge.network.PacketDistributor;
 *///?}
-//? if neoforge && <1.20.5 {
+//? if neoforge && <1.20.4 {
+/*import net.neoforged.neoforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.NetworkRegistry;
+import net.neoforged.neoforge.network.simple.SimpleChannel;
+*///?}
+//? if neoforge && >=1.20.4 && <1.20.5 {
 /*import net.neoforged.neoforge.network.event.RegisterPayloadHandlerEvent;
 *///?}
 //? if neoforge && >=1.20.5 {
@@ -88,7 +98,7 @@ final class Network {
         }
     }
 
-    //? if (fabric && >=1.20.5) || neoforge {
+    //? if (fabric && >=1.20.5) || (neoforge && >=1.20.4) {
     /*static final class Payload implements CustomPacketPayload {
         //? if >=1.20.5 {
         /^static final Type<Payload> TYPE = new Type<>(ID);
@@ -146,7 +156,35 @@ final class Network {
         ServerPlayNetworking.send(player, new Payload(data));
     }
     *///?}
-    //? if fabric && <1.20.5 {
+    // Up to 1.16.3, those that never got a later Fabric API have its first networking.
+    //? if fabric && (<1.14.4 || (>=1.15 && <1.15.2) || (>=1.16 && <1.16.4)) {
+    /*static void init() {
+        ServerSidePacketRegistry.INSTANCE.register(ID, (context, buf) -> {
+            byte[] data = read(buf);
+            context.getTaskQueue().execute(() -> Channel.receiveOnServer(new PlayerImpl(context.getPlayer()), data));
+        });
+    }
+
+    static void initClient() {
+        ClientSidePacketRegistry.INSTANCE.register(ID, (context, buf) -> {
+            byte[] data = read(buf);
+            context.getTaskQueue().execute(() -> Channel.receiveOnClient(data));
+        });
+    }
+
+    private static FriendlyByteBuf wrap(byte[] data) {
+        return new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
+    }
+
+    static void toServer(byte[] data) {
+        if (Here.heard()) ClientSidePacketRegistry.INSTANCE.sendToServer(ID, wrap(data));
+    }
+
+    static void toPlayer(ServerPlayer player, byte[] data) {
+        ServerSidePacketRegistry.INSTANCE.sendToPlayer(player, ID, wrap(data));
+    }
+    *///?}
+    //? if fabric && <1.20.5 && ((>=1.14.4 && <1.15) || (>=1.15.2 && <1.16) || >=1.16.4) {
     static void init() {
         ServerPlayNetworking.registerGlobalReceiver(ID, (server, player, handler, buf, sender) -> {
             byte[] data = read(buf);
@@ -208,7 +246,7 @@ final class Network {
         if (player.connection.getConnection().channel() == null || player.connection.hasChannel(Payload.TYPE)) PacketDistributor.sendToPlayer(player, new Payload(data));
     }
     *///?}
-    //? if neoforge && <1.20.5 {
+    //? if neoforge && >=1.20.4 && <1.20.5 {
     /*static void onPayloads(RegisterPayloadHandlerEvent event) {
         var registrar = event.registrar(Totelum.ID).versioned("1");
         if (!Registrar.used()) registrar = registrar.optional();
@@ -228,7 +266,7 @@ final class Network {
     *///?}
 
     // ------------------------------------------------------------------- Forge
-    //? if forge {
+    //? if forge || (neoforge && <1.20.4) {
     /*static final class Message {
         final byte[] data;
 
@@ -270,6 +308,35 @@ final class Network {
         CHANNEL.send(new Message(data), PacketDistributor.PLAYER.with(player));
     }
     *///?}
+    //? if neoforge && <1.20.4 {
+    /*private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(ID, () -> "1", Network::accepts, Network::accepts);
+
+    // The versions of this channel are numbers. If the other side does not have it, NeoForge asks with words of its own.
+    private static boolean accepts(String version) {
+        return version.equals("1") || !Registrar.used() && !version.matches("\\d+");
+    }
+
+    static void init() {
+        CHANNEL.registerMessage(0, Message.class, Message::write, Message::decode, Network::handle);
+    }
+
+    private static void handle(Message m, NetworkEvent.Context context) {
+        context.enqueueWork(() -> {
+            if (context.getSender() != null) Channel.receiveOnServer(new PlayerImpl(context.getSender()), m.data);
+            else Channel.receiveOnClient(m.data);
+        });
+        context.setPacketHandled(true);
+    }
+
+    static void toServer(byte[] data) {
+        if (Here.heard()) CHANNEL.sendToServer(new Message(data));
+    }
+
+    static void toPlayer(ServerPlayer player, byte[] data) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Message(data));
+    }
+    *///?}
+
     //? if forge && <1.20.2 {
     /*private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(ID, () -> "1", Network::accepts, Network::accepts);
 

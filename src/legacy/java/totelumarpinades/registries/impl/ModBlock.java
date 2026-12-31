@@ -5,7 +5,7 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.util.BlockRenderLayer;
+/*? if >=1.8 {*/import net.minecraft.util.BlockRenderLayer;/*?}*/
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -76,8 +76,21 @@ public final class ModBlock extends Block {
     }
 
     @Override
+    //? if >=1.11 {
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand,
                                     EnumFacing side, float x, float y, float z) {
+    //?} else if >=1.9 {
+    /*public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, net.minecraft.item.ItemStack held,
+                                    EnumFacing side, float x, float y, float z) {
+    *///?} else if >=1.8 {
+    /*public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumFacing side, float x, float y, float z) {
+        EnumHand hand = EnumHand.MAIN_HAND;
+    *///?} else {
+    /*public boolean onBlockActivated(World world, int bx, int by, int bz, EntityPlayer player, int side, float x, float y, float z) {
+        EnumHand hand = EnumHand.MAIN_HAND;
+        BlockPos pos = new BlockPos(bx, by, bz);
+        IBlockState state = world.getBlockState(pos);
+    *///?}
         if (spec.use() == null || hand != EnumHand.MAIN_HAND) return false;
         return world.isRemote || spec.use().use(new PlayerImpl(player), Hooks.ref(world, pos, state));
     }
@@ -93,23 +106,55 @@ public final class ModBlock extends Block {
     }
 
     @Override
-    public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+    //? if >=1.9 {
+    public AxisAlignedBB getCollisionBoundingBox(IBlockState state, /*? if >=1.11 {*/IBlockAccess/*?} else {*//*World*//*?}*/ world, BlockPos pos) {
         return spec.hasCollision() ? super.getCollisionBoundingBox(state, world, pos) : NULL_AABB;
     }
+    //?} else if <1.8 {
+    /*public AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
+        return spec.hasCollision() ? super.getCollisionBoundingBoxFromPool(world, x, y, z) : null;
+    }
+    *///?} else {
+    /*// The names of this one and of the one for the outline were the other way round.
+    public AxisAlignedBB getSelectedBoundingBox(World world, BlockPos pos, IBlockState state) {
+        return spec.hasCollision() ? super.getSelectedBoundingBox(world, pos, state) : null;
+    }
+    *///?}
 
     @Override
-    public boolean isOpaqueCube(IBlockState state) {
+    public boolean isOpaqueCube(/*? if >=1.9 {*/IBlockState state/*?}*/) {
         return spec == null || !spec.isTransparent();
     }
 
     @Override
-    public boolean isFullCube(IBlockState state) {
+    public boolean isFullCube(/*? if >=1.9 {*/IBlockState state/*?}*/) {
         return spec == null || !spec.isTransparent();
     }
 
+    //? if >=1.8 {
     @Override
     @SideOnly(Side.CLIENT)
     public BlockRenderLayer getRenderLayer() {
         return spec.isTransparent() ? BlockRenderLayer.CUTOUT : BlockRenderLayer.SOLID;
     }
+    //?} else {
+    /*// What it looks like is in the files of the later versions, which this one does not read.
+    @Override
+    @SideOnly(Side.CLIENT)
+    public int getRenderType() {
+        return totelumarpinades.registries.impl.client.Shapes.TYPE;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerIcons(net.minecraft.client.renderer.texture.IIconRegister to) {
+        totelumarpinades.registries.impl.client.Shapes.stitch(this, to);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public net.minecraft.util.IIcon getIcon(int side, int meta) {
+        return totelumarpinades.registries.impl.client.Shapes.icon(this, side, meta);
+    }
+    *///?}
 }

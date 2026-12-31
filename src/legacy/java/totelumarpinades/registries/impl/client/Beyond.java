@@ -74,7 +74,7 @@ final class Beyond extends Entity {
 
     /** All the light, so that nobody asks the world about the place where it is. */
     @Override
-    public int getBrightnessForRender() {
+    /*? if >=1.12 {*/public int getBrightnessForRender()/*?} else {*//*public int getBrightnessForRender(float partial)*//*?}*/ {
         return Corners.FULL_BRIGHT;
     }
 

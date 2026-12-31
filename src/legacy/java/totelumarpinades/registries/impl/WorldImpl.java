@@ -99,14 +99,15 @@ public final class WorldImpl implements WorldRef {
             hit = world.rayTraceBlocks(from.add(way.scale(i / (double) parts)), from.add(way.scale((i + 1) / (double) parts)), false, true, false);
         }
         if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) return null;
+        net.minecraft.util.EnumFacing side = /*? if >=1.8 {*/hit.sideHit/*?} else {*//*net.minecraft.util.EnumFacing.byIndex(hit.sideHit)*//*?}*/;
         return new BlockHit(Hooks.ref(world, hit.getBlockPos(), world.getBlockState(hit.getBlockPos())), hit.hitVec.x, hit.hitVec.y, hit.hitVec.z,
-                hit.sideHit.getXOffset(), hit.sideHit.getYOffset(), hit.sideHit.getZOffset());
+                side.getXOffset(), side.getYOffset(), side.getZOffset());
     }
 
     @Override
     public void sound(String id, double x, double y, double z, float volume, float pitch) {
         SoundEvent sound = OldNames.sound(id);
-        if (sound != null) world.playSound(null, x, y, z, sound, SoundCategory.PLAYERS, volume, pitch);
+        if (sound != null) world.playSound(null, x, y, z, sound, /*? if >=1.9 {*/SoundCategory.PLAYERS/*?} else {*//*null*//*?}*/, volume, pitch);
     }
 
     @Override
@@ -116,11 +117,11 @@ public final class WorldImpl implements WorldRef {
         // Those made of a block cannot go without it, nor the others with one.
         if (type == null || !(world instanceof WorldServer) || type.getArgumentCount() > 0 != cut > 0) return;
         if (cut < 0) {
-            ((WorldServer) world).spawnParticle(type, x, y, z, count, spread, spread, spread, speed);
+            ((WorldServer) world).spawnParticle(type, x, y, z, count, spread, spread, spread, speed, new int[0]);
             return;
         }
         IBlockState of = OldBlocks.near(id.substring(cut + 1));
-        if (of != null && of.getBlock() != Blocks.AIR) ((WorldServer) world).spawnParticle(type, x, y, z, count, spread, spread, spread, speed, Block.getStateId(of));
+        if (of != null && of.getBlock() != Blocks.AIR) ((WorldServer) world).spawnParticle(type, x, y, z, count, spread, spread, spread, speed, new int[]{Block.getStateId(of)});
     }
 
     @Override

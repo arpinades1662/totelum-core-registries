@@ -1,11 +1,22 @@
 package totelumarpinades.registries.impl;
 
+//? if >=1.9.4 {
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+//?}
 import net.minecraft.entity.EntityLiving;
+//? if >=1.9 {
 import net.minecraft.pathfinding.PathHeap;
+//?}
 import net.minecraft.pathfinding.PathNodeType;
+//? if >=1.9 {
 import net.minecraft.pathfinding.PathPoint;
 import net.minecraft.pathfinding.WalkNodeProcessor;
+//?}
+//? if <1.9 {
+/*import totelumarpinades.registries.old.ways.PathHeap;
+import totelumarpinades.registries.old.ways.PathPoint;
+import totelumarpinades.registries.old.ways.WalkNodeProcessor;
+*///?}
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -14,6 +25,9 @@ import net.minecraft.world.ChunkCache;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
+//? if <1.8 {
+/*import net.minecraftforge.fml.relauncher.ReflectionHelper;
+*///?}
 
 import java.util.EnumSet;
 
@@ -27,19 +41,34 @@ final class Ways extends WalkNodeProcessor {
     /** The land around, as far as it is loaded: the rest is air. */
     private static final class Land extends ChunkCache {
         Land(World world, BlockPos center, int far) {
-            super(world, center, center, 0);
+            super(world, /*? if >=1.8 {*/center, center/*?} else {*//*center.getX(), center.getY(), center.getZ(), center.getX(), center.getY(), center.getZ()*//*?}*/, 0);
+            //? if >=1.8 {
             chunkX = center.getX() - far >> 4;
             chunkZ = center.getZ() - far >> 4;
             chunkArray = new Chunk[(center.getX() + far >> 4) - chunkX + 1][(center.getZ() + far >> 4) - chunkZ + 1];
             for (int i = 0; i < chunkArray.length; i++) {
                 for (int j = 0; j < chunkArray[i].length; j++) chunkArray[i][j] = world.getChunkProvider().getLoadedChunk(chunkX + i, chunkZ + j);
             }
+            //?} else {
+            /*int x = center.getX() - far >> 4, z = center.getZ() - far >> 4;
+            Chunk[][] around = new Chunk[(center.getX() + far >> 4) - x + 1][(center.getZ() + far >> 4) - z + 1];
+            for (int i = 0; i < around.length; i++) {
+                for (int j = 0; j < around[i].length; j++) around[i][j] = world.getChunkProvider().getLoadedChunk(x + i, z + j);
+            }
+            ReflectionHelper.setPrivateValue(ChunkCache.class, this, x, "chunkX", "field_72818_a");
+            ReflectionHelper.setPrivateValue(ChunkCache.class, this, z, "chunkZ", "field_72816_b");
+            ReflectionHelper.setPrivateValue(ChunkCache.class, this, around, "chunkArray", "field_72817_c");
+            *///?}
         }
     }
 
     // A wide body asks for the same cells again and again.
+    //? if >=1.9.4 {
     private final Long2ObjectOpenHashMap<PathNodeType> cells = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<PathNodeType> bodies = new Long2ObjectOpenHashMap<>();
+    //?} else {
+    /*private final java.util.Map<Long, PathNodeType> cells = new java.util.HashMap<>(), bodies = new java.util.HashMap<>();
+    *///?}
 
     /** @return x, y, z of each step, or null. The place has to be loaded. */
     static double[] find(EntityLiving who, double x, double y, double z, float range) {
@@ -209,9 +238,9 @@ final class Ways extends WalkNodeProcessor {
         PathNodeType known = bodies.get(key);
         if (known != null) return known;
         EnumSet<PathNodeType> all = EnumSet.noneOf(PathNodeType.class);
-        currentEntity = who;
-        PathNodeType corner = getPathNodeType(world, x, y, z, wide, high, deep, opens, enters, all, PathNodeType.BLOCKED, new BlockPos(who)), worst = PathNodeType.BLOCKED;
-        currentEntity = null;
+        /*? if >=1.12.2 {*/currentEntity = who;/*?}*/
+        PathNodeType corner = /*? if >=1.12 {*/getPathNodeType/*?} else {*//*whole*//*?}*/(world, x, y, z, wide, high, deep, opens, enters, all, PathNodeType.BLOCKED, new BlockPos(who)), worst = PathNodeType.BLOCKED;
+        /*? if >=1.12.2 {*/currentEntity = null;/*?}*/
         if (all.contains(PathNodeType.FENCE)) {
             worst = PathNodeType.FENCE;
         } else {
@@ -229,11 +258,36 @@ final class Ways extends WalkNodeProcessor {
         return worst;
     }
 
-    @Override
-    public PathNodeType getPathNodeType(IBlockAccess world, int x, int y, int z) {
+    //? if >=1.9.4 <1.12 {
+    /*private PathNodeType cell(IBlockAccess world, int x, int y, int z) {
+        return getPathNodeType(world, x, y, z);
+    }
+    *///?}
+
+    //? if <1.12 {
+    /*// What 1.12 does in a method of its own.
+    private PathNodeType whole(IBlockAccess world, int x, int y, int z, int wide, int high, int deep, boolean opens, boolean enters, EnumSet<PathNodeType> all, PathNodeType corner, BlockPos feet) {
+        for (int i = 0; i < wide; i++) for (int j = 0; j < high; j++) for (int k = 0; k < deep; k++) {
+            PathNodeType t = cell(world, x + i, y + j, z + k);
+            if (t == PathNodeType.DOOR_WOOD_CLOSED && opens && enters) t = PathNodeType.WALKABLE;
+            if (t == PathNodeType.DOOR_OPEN && !enters) t = PathNodeType.BLOCKED;
+            if (t == PathNodeType.RAIL && !isRail(world, feet) && !isRail(world, feet.down())) t = PathNodeType.FENCE;
+            if (i + j + k == 0) corner = t;
+            all.add(t);
+        }
+        return corner;
+    }
+
+    private static boolean isRail(IBlockAccess world, BlockPos at) {
+        return world.getBlockState(at).getBlock() instanceof net.minecraft.block.BlockRailBase;
+    }
+    *///?}
+
+    /*? if >=1.9.4 {*/@Override/*?}*/
+    /*? if >=1.9.4 {*/public PathNodeType getPathNodeType/*?} else {*//*private PathNodeType cell*//*?}*/(IBlockAccess world, int x, int y, int z) {
         long key = key(x, y, z);
         PathNodeType t = cells.get(key);
-        if (t == null) cells.put(key, t = super.getPathNodeType(world, x, y, z));
+        if (t == null) cells.put(key, t = /*? if >=1.9.4 {*/super/*?} else {*//*WalkNodeProcessor*//*?}*/.getPathNodeType(world, x, y, z));
         return t;
     }
 }

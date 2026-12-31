@@ -84,7 +84,7 @@ final class Tabs {
 
     //? if >=1.19.3 {
     private static CreativeModeTab.Builder fill(CreativeModeTab.Builder b, TabSpec spec) {
-        return b.title(Texts.translated(spec.titleKey())).icon(() -> icon(spec)).displayItems((params, out) -> {
+        return b.title(Texts.translated(spec.titleKey())).icon(() -> icon(spec)).displayItems((params, out/*? if <1.19.4 {*//*, operator*//*?}*/) -> {
             for (Entry<Object> e : spec.items()) out.accept((ItemLike) e.get());
         });
     }

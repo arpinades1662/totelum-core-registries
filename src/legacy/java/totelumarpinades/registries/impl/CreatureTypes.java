@@ -2,8 +2,11 @@ package totelumarpinades.registries.impl;
 
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.registry.EntityEntry;
+//? if >=1.12.2 {
 import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
+//?} else {
+/*import net.minecraftforge.fml.common.registry.EntityRegistry;
+*///?}
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
@@ -39,12 +42,21 @@ public final class CreatureTypes {
     private CreatureTypes() {
     }
 
-    static synchronized EntityEntry create(CreatureSpec s) {
+    static synchronized Object create(CreatureSpec s) {
         int number = NUMBERS.merge(s.modId(), FIRST, (had, first) -> had + 1);
         Class<? extends ModCreature> type = child(s, number);
         SPECS.put(type, s);
+        int far = (s.tracking() + 15) / 16 * 16;
+        //? if >=1.12.2 {
         return EntityEntryBuilder.<ModCreature>create().entity(type).id(new ResourceLocation(s.id()), number).name(s.modId() + "." + s.name())
-                .tracker((s.tracking() + 15) / 16 * 16, 2, false).build();
+                .tracker(far, 2, false).build();
+        //?} else if >=1.11 {
+        /*EntityRegistry.registerModEntity(new ResourceLocation(s.id()), type, s.modId() + "." + s.name(), number, s.modId(), far, 2, false);
+        return EntityRegistry.getEntry(type);
+        *///?} else {
+        /*EntityRegistry.registerModEntity(type, s.name(), number, s.modId(), far, 2, false);
+        return type;
+        *///?}
     }
 
     private static Class<? extends ModCreature> child(CreatureSpec s, int number) {

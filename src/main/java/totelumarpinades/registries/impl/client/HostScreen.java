@@ -9,7 +9,7 @@ import totelumarpinades.registries.impl.Texts;
 /*import net.minecraft.client.gui.GuiGraphicsExtractor;
 *///?} elif >=1.20 {
 import net.minecraft.client.gui.GuiGraphics;
-//?} else {
+//?} elif >=1.16 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
 //? if >=1.21.9 {
@@ -69,7 +69,13 @@ public final class HostScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float sinceLast) {
         ui.draw(new CanvasImpl(g), mouseX, mouseY, ClientHooks.partialTick());
     }
-    //?} else {
+    //?} elif <1.16 {
+    /*@Override
+    public void render(int mouseX, int mouseY, float sinceLast) {
+        ui.draw(new CanvasImpl(), mouseX, mouseY, ClientHooks.partialTick());
+        CanvasImpl.late(mouseX, mouseY);
+    }
+    *///?} else {
     /*@Override
     public void render(PoseStack pose, int mouseX, int mouseY, float sinceLast) {
         ui.draw(new CanvasImpl(pose), mouseX, mouseY, ClientHooks.partialTick());

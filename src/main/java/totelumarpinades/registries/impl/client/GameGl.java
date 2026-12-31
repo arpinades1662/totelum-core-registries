@@ -1,4 +1,4 @@
-//? if <26.2 {
+//? if >=1.15 && <26.2 {
 package totelumarpinades.registries.impl.client;
 
 import net.minecraft.client.Minecraft;
@@ -185,7 +185,7 @@ final class GameGl {
 
     //? if >=1.21.5 {
     /*private static GlTexture real(GpuTexture of) {
-        //? if neoforge && >=1.21.6 && <26.1 {
+        //? if neoforge && >=1.21.7 && <26.1 {
         /^// NeoForge can wrap them to check how they are used: always while developing, and for whoever turns it on.
         if (of instanceof net.neoforged.neoforge.client.blaze3d.validation.ValidationGpuTexture watched) of = watched.getRealTexture();
         ^///?}
@@ -215,8 +215,8 @@ final class GameGl {
      * @param axes as {@link SkinProgram#place} wants them, with the place of the creature already there
      */
     static void tell(SkinProgram to, float[] axes, int light, int overlay) {
-        // From 1.20.5 on, the meshes are drawn in the directions of the world. Before 1.18 the fog does not need them.
-        //? if >=1.20.5 || <1.18 {
+        // From 1.20.5 on, the meshes are drawn in the directions of the world. Before 1.18.1 the fog does not need them.
+        //? if >=1.20.5 || <1.18.1 {
         /*for (int i = 0; i < 9; i++) axes[57 + i] = i % 4 == 0 ? 1 : 0;
         *///?} elif >=1.19.3 {
         RenderSystem.getInverseViewRotationMatrix().get(axes, 57);
@@ -242,9 +242,12 @@ final class GameGl {
         to.fog(f.red(), f.green(), f.blue(), f.alpha(), f.start(), f.end(), f.shape().getIndex());
         *///?} else {
         float[] f = RenderSystem.getShaderFogColor();
-        //? if >=1.18 {
+        //? if >=1.18.2 {
         int shape = RenderSystem.getShaderFogShape().getIndex();
-        //?} else {
+        //?} elif >=1.18.1 {
+        /*// Always a cylinder.
+        int shape = 1;
+        *///?} else {
         /*int shape = 0;
         *///?}
         to.fog(f[0], f[1], f[2], f[3], RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), shape);
@@ -283,4 +286,133 @@ final class GameGl {
         *///?}
     }
 }
-//?}
+//?} elif <1.15 {
+/*package totelumarpinades.registries.impl.client;
+
+import com.mojang.blaze3d.platform.GLX;
+import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.texture.TextureObject;
+import net.minecraft.resources.ResourceLocation;
+import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+
+import java.nio.ByteBuffer;
+
+// The game draws without programs: everything that SkinProgram needs to know is asked to OpenGL, and all it touches goes back as it was.
+final class GameGl {
+    static final boolean BLOCKS = false;
+
+    private static final float[] SOME = new float[16];
+    // What there was in the places of its images, or -1 where nothing has been put yet.
+    private static final int[] BEFORE = {-1, -1, -1, -1, -1};
+    private static int flash;
+    private static int program;
+    private static int array;
+    private static boolean lit;
+
+    private GameGl() {
+    }
+
+    // The skin, the red flash and the lights in the first places. The game has the lights in the second one.
+    static void open(ResourceLocation skin) {
+        program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        array = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        lit = Corners.lights();
+        // It chooses by itself what is not seen.
+        GlStateManager.disableAlphaTest();
+        GlStateManager.enableBlend();
+        Corners.usualBlend();
+        if (flash == 0) flash = points();
+        bind(0, number(skin));
+        bind(1, flash);
+        // Where the game does not use its image of the lights, everything has all of it.
+        bind(2, lit ? BEFORE[1] : flash);
+    }
+
+    static void close(int images) {
+        GL20.glUseProgram(program);
+        GL30.glBindVertexArray(array);
+        for (int i = BEFORE.length - 1; i >= 0; i--) {
+            if (BEFORE[i] < 0) continue;
+            bind(i, BEFORE[i]);
+            BEFORE[i] = -1;
+        }
+        GlStateManager.disableBlend();
+        GlStateManager.enableAlphaTest();
+        // What has come from an array leaves the current color of OpenGL in the air.
+        Corners.white();
+    }
+
+    // Whether what is drawn hides what is behind.
+    static void hides(boolean yes) {
+        GlStateManager.depthMask(yes);
+    }
+
+    // 0 if it is not there yet.
+    static int number(ResourceLocation texture) {
+        if (texture == null) return 0;
+        TextureManager all = Minecraft.getInstance().getTextureManager();
+        TextureObject t = all.getTexture(texture);
+        if (t == null) {
+            all.bind(texture);
+            t = all.getTexture(texture);
+        }
+        return t.getId();
+    }
+
+    // Not through the game, that believes to know what there is in each place: at the end it is right again.
+    static void bind(int unit, int texture) {
+        GlStateManager.activeTexture(GLX.GL_TEXTURE0 + unit);
+        if (BEFORE[unit] < 0) BEFORE[unit] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        GlStateManager.activeTexture(GLX.GL_TEXTURE0);
+    }
+
+    // Two points: white, that changes nothing, and the red of the blows, that covers as much as in the rest of the game.
+    private static int points() {
+        int t = GL11.glGenTextures(), before = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, t);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
+        ByteBuffer b = BufferUtils.createByteBuffer(8);
+        b.put((byte) 255).put((byte) 255).put((byte) 255).put((byte) 255).put((byte) 255).put((byte) 0).put((byte) 0).put((byte) 179);
+        b.position(0);
+        // How the last image of the game was told to be read.
+        int[] kinds = {GL11.GL_UNPACK_ROW_LENGTH, GL11.GL_UNPACK_SKIP_ROWS, GL11.GL_UNPACK_SKIP_PIXELS}, was = new int[kinds.length];
+        for (int i = 0; i < kinds.length; i++) {
+            was[i] = GL11.glGetInteger(kinds[i]);
+            GL11.glPixelStorei(kinds[i], 0);
+        }
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, 2, 1, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, b);
+        for (int i = 0; i < kinds.length; i++) GL11.glPixelStorei(kinds[i], was[i]);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, before);
+        return t;
+    }
+
+    // What the game has told OpenGL for its own way of drawing. The overlay is 1 with the red of the blows.
+    static void tell(SkinProgram to, float[] axes, int light, int overlay) {
+        for (int i = 0; i < 9; i++) axes[57 + i] = i % 4 == 0 ? 1 : 0;
+        GL11.glGetFloatv(GL11.GL_PROJECTION_MATRIX, SOME);
+        System.arraycopy(SOME, 0, axes, 0, 16);
+        GL11.glGetFloatv(GL11.GL_MODELVIEW_MATRIX, SOME);
+        System.arraycopy(SOME, 0, axes, 16, 16);
+        to.place(axes);
+        to.lights(lit ? light : 0, overlay, 1, 1, 1, 1);
+        GL11.glGetLightfv(GL11.GL_LIGHT0, GL11.GL_POSITION, SOME);
+        float x = SOME[0], y = SOME[1], z = SOME[2];
+        GL11.glGetLightfv(GL11.GL_LIGHT1, GL11.GL_POSITION, SOME);
+        to.lamps(x, y, z, SOME[0], SOME[1], SOME[2]);
+        GL11.glGetFloatv(GL11.GL_FOG_COLOR, SOME);
+        float some = GL11.glIsEnabled(GL11.GL_FOG) ? 1 : 0;
+        // In water it is thicker and thicker, without an end.
+        if (GL11.glGetInteger(GL11.GL_FOG_MODE) == GL11.GL_LINEAR) to.fog(SOME[0], SOME[1], SOME[2], some, GL11.glGetFloat(GL11.GL_FOG_START), GL11.glGetFloat(GL11.GL_FOG_END), 2);
+        else to.fog(SOME[0], SOME[1], SOME[2], some, GL11.glGetFloat(GL11.GL_FOG_DENSITY), 0, 3);
+    }
+}
+*///?}

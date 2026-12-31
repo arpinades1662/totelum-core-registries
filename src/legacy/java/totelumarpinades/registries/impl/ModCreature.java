@@ -7,7 +7,9 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
+//? if >=1.11 {
 import net.minecraft.entity.MoverType;
+//?}
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -28,8 +30,10 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
+//? if >=1.12.2 {
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+//?}
 import net.minecraftforge.fluids.IFluidBlock;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -90,10 +94,15 @@ public class ModCreature extends EntityLiving {
     private float headAim;
     private int headSteps;
     private boolean breathing;
+    //? if <1.12.2 {
+    /*private boolean arrived;
+    *///?}
 
     public ModCreature(World world) {
         super(world);
         stepHeight = spec().step();
+        // The game would look only at its body; what draws it looks at all of it.
+        /*? if <1.8 {*//*ignoreFrustumCheck = true;*//*?}*/
         measure();
     }
 
@@ -146,10 +155,22 @@ public class ModCreature extends EntityLiving {
     }
 
     @Override
+    //? if >=1.9 {
     public void notifyDataManagerChange(DataParameter<?> key) {
         super.notifyDataManagerChange(key);
         if (SIZE.equals(key)) measure();
     }
+    //?} else if >=1.8 {
+    /*public void onDataWatcherUpdate(int key) {
+        super.onDataWatcherUpdate(key);
+        if (key == SIZE.getId()) measure();
+    }
+    *///?} else {
+    /*public void func_145781_i(int key) {
+        super.func_145781_i(key);
+        if (key == SIZE.getId()) measure();
+    }
+    *///?}
 
     /** Lying dead it is lower. When something grows, the game moves it to one side: here it stays where it is. */
     private void measure() {
@@ -259,18 +280,23 @@ public class ModCreature extends EntityLiving {
     /** The clients hear about the head apart from the rest: without steps of its own it would go by jerks. */
     @Override
     public void setRotationYawHead(float yaw) {
-        if (world.isRemote && isAddedToWorld()) {
+        if (world.isRemote && /*? if >=1.12.2 {*/isAddedToWorld()/*?} else {*//*arrived*//*?}*/) {
             headAim = yaw;
             headSteps = 3;
         } else {
-            super.setRotationYawHead(yaw);
+            /*? if >=1.8 {*/super.setRotationYawHead(yaw);/*?} else {*//*rotationYawHead = yaw;*//*?}*/
         }
     }
 
     /** It arrives already turned: otherwise its first frame would come from the south. */
+    //? if >=1.12.2 {
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
+    //?} else {
+    /*void arrive() {
+        arrived = true;
+    *///?}
         if (!world.isRemote) return;
         renderYawOffset = prevRenderYawOffset = prevRotationYaw = rotationYaw;
         prevRotationYawHead = rotationYawHead;
@@ -280,11 +306,11 @@ public class ModCreature extends EntityLiving {
     // --------------------------------------------------------- movement
 
     @Override
-    public void travel(float strafe, float up, float forward) {
+    public void /*? if >=1.12 {*/travel(float strafe, float up, float forward)/*?} else {*//*moveEntityWithHeading(float strafe, float forward)*//*?}*/ {
         // The server moves it; the clients only follow.
         if (world.isRemote) return;
         // With NoAI nobody gives it orders, and the last one does not count.
-        if (isAIDisabled()) {
+        if (/*? if >=1.8 {*/isAIDisabled()/*?} else {*//*false*//*?}*/) {
             speed = climb = jump = 0;
             pushedX = pushedZ = ownX = ownZ = 0;
             motionX = motionY = motionZ = 0;
@@ -305,7 +331,7 @@ public class ModCreature extends EntityLiving {
         // What others added since the last tick: blows, currents, explosions.
         pushedX += motionX - ownX;
         pushedZ += motionZ - ownZ;
-        boolean wet = isInWater() || isInLava(), swims = s.medium() != CreatureSpec.Medium.LAND && (wet || climb != 0);
+        boolean wet = isInWater() || lava >= 0, swims = s.medium() != CreatureSpec.Medium.LAND && (wet || climb != 0);
         double keep = onGround ? 0.55 : wet ? 0.8 : 0.95, v = speed / 20, r = Math.toRadians(heading), y = motionY;
         if (wet && s.medium() == CreatureSpec.Medium.LAND) v = Math.min(v, 0.085);
         if (swims) {
@@ -334,7 +360,7 @@ public class ModCreature extends EntityLiving {
         // Banks are as high as a block: out of the water it climbs them, however short its legs are.
         stepHeight = isInWater() && s.medium() == CreatureSpec.Medium.AMPHIBIOUS ? Math.max(1.05f, s.step()) : s.step();
         double x0 = posX, z0 = posZ;
-        move(MoverType.SELF, wantX, y, wantZ);
+        move(/*? if >=1.11 {*/MoverType.SELF, /*?}*/wantX, y, wantZ);
         double dx = posX - x0, dz = posZ - z0, moved = dx * dx + dz * dz, asked = Math.sqrt(wantX * wantX + wantZ * wantZ);
         stopped = asked > 0.02 && Math.sqrt(moved) < asked * 0.4;
         // While this is on, the clients see the ground fly up under its feet.
@@ -366,7 +392,7 @@ public class ModCreature extends EntityLiving {
     public boolean handleWaterMovement() {
         wade();
         if (water < 0) return inWater = false;
-        if (!inWater && !firstUpdate) doWaterSplashEffect();
+        if (!inWater && /*? if >=1.8 {*/!firstUpdate/*?} else {*//*ticksExisted > 1*//*?}*/) doWaterSplashEffect();
         fallDistance = 0;
         extinguish();
         return inWater = true;
@@ -401,12 +427,13 @@ public class ModCreature extends EntityLiving {
     /** How much of its block a liquid fills. */
     private double full(IBlockState s, BlockPos p) {
         Block b = s.getBlock();
-        if (b instanceof BlockLiquid) return 1 - BlockLiquid.getLiquidHeightPercent(s.getValue(BlockLiquid.LEVEL));
+        if (b instanceof BlockLiquid) return 1 - BlockLiquid.getLiquidHeightPercent(/*? if >=1.8 {*/s.getValue(BlockLiquid.LEVEL)/*?} else {*//*b.getMetaFromState(s)*//*?}*/);
         return b instanceof IFluidBlock ? Math.abs(((IFluidBlock) b).getFilledPercentage(world, p.toImmutable())) : 1;
     }
 
     @Override
-    public boolean isInLava() {
+    /*? if >=1.8 {*/public boolean isInLava()/*?} else {*//*public boolean isNotColliding()*//*?}*/ {
+        // Under its other name, 1.7.10 asked here whether it was in lava.
         return lava >= 0;
     }
 
@@ -461,7 +488,7 @@ public class ModCreature extends EntityLiving {
     }
 
     double[] path(double x, double y, double z, float range) {
-        if (!new WorldImpl(world).isLoaded(x, z) || !onGround && !isInWater() && !isInLava() && !isRiding()) return null;
+        if (!new WorldImpl(world).isLoaded(x, z) || !onGround && !isInWater() && lava < 0 && !isRiding()) return null;
         return Ways.find(this, x, y, z, range);
     }
 
@@ -490,11 +517,17 @@ public class ModCreature extends EntityLiving {
     /** In 1.12.2 the steady ones take it all or nothing, by luck; later they take their share. */
     @Override
     public void knockBack(Entity by, float strength, double x, double z) {
+        //? if >=1.12.2 {
         LivingKnockBackEvent e = ForgeHooks.onLivingKnockBack(this, by, strength, x, z);
-        double k = e.getStrength() * (1 - getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).getAttributeValue());
-        if (e.isCanceled() || k <= 0) return;
+        if (e.isCanceled()) return;
+        strength = e.getStrength();
+        x = e.getRatioX();
+        z = e.getRatioZ();
+        //?}
+        double k = strength * (1 - getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).getAttributeValue());
+        if (k <= 0) return;
         isAirBorne = true;
-        Vec3d way = new Vec3d(e.getRatioX(), 0, e.getRatioZ()).normalize();
+        Vec3d way = new Vec3d(x, 0, z).normalize();
         motionX = motionX / 2 - way.x * k;
         motionZ = motionZ / 2 - way.z * k;
         if (onGround) motionY = Math.min(0.4, motionY / 2 + k);
@@ -514,12 +547,20 @@ public class ModCreature extends EntityLiving {
         if (EntityHooks.absolute(source)) deathTime = Math.max(0, mind().lies() - 20);
     }
 
+    //? if >=1.8 {
     /** The command also clears a body, if it is given its UUID: selectors do not see the dead. */
     @Override
     public void onKillCommand() {
         if (dying()) setDead();
         else super.onKillCommand();
     }
+    //?} else {
+    /*// It has the name of what the later versions made of it. Without this the game never asks the mind.
+    @Override
+    protected boolean ableToCauseSkullDrop() {
+        return true;
+    }
+    *///?}
 
     @Override
     protected void onDeathUpdate() {
@@ -531,6 +572,7 @@ public class ModCreature extends EntityLiving {
         if (!world.isRemote && deathTime >= mind().lies() && !isDead) setDead();
     }
 
+    //? if >=1.9 {
     /** The later versions look for it by themselves in this place. */
     @Override
     protected ResourceLocation getLootTable() {
@@ -538,19 +580,51 @@ public class ModCreature extends EntityLiving {
         boolean made = ModCreature.class.getResource("/assets/" + spec().modId() + "/loot_tables/" + place + ".json") != null;
         return made ? new ResourceLocation(spec().modId(), place) : null;
     }
+    //?} else {
+    /*// The tables came with 1.9.
+    @Override
+    protected void dropFewItems(boolean byPlayer, int looting) {
+        Loot.drop(this, "entities/" + spec().name(), byPlayer, looting);
+    }
+    *///?}
 
     @Override
+    //? if >=1.11 {
     protected boolean processInteract(EntityPlayer player, EnumHand hand) {
+    //?} else if >=1.9 {
+    /*protected boolean processInteract(EntityPlayer player, EnumHand hand, net.minecraft.item.ItemStack stack) {
+    *///?} else {
+    /*protected boolean interact(EntityPlayer player) {
+        EnumHand hand = EnumHand.MAIN_HAND;
+    *///?}
+        /*? if <1.8 {*//*if (touch(player, hand)) return mind().useBody(new PlayerImpl(player));*//*?}*/
         if (hand != EnumHand.MAIN_HAND || dying()) return false;
         PlayerImpl p = new PlayerImpl(player);
         return world.isRemote ? spec().takes().test(p.mainHand().id()) : mind().use(p);
     }
 
+    private boolean touch(EntityPlayer player, EnumHand hand) {
+        return dying() && hand == EnumHand.MAIN_HAND && !world.isRemote && !player.isSpectator();
+    }
+
+    //? if >=1.11 {
     @Override
     public EnumActionResult applyPlayerInteraction(EntityPlayer player, Vec3d where, EnumHand hand) {
-        if (!dying() || hand != EnumHand.MAIN_HAND || world.isRemote || player.isSpectator()) return super.applyPlayerInteraction(player, where, hand);
+        if (!touch(player, hand)) return super.applyPlayerInteraction(player, where, hand);
         return mind().useBody(new PlayerImpl(player)) ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
     }
+    //?} else if >=1.9 {
+    /*@Override
+    public EnumActionResult applyPlayerInteraction(EntityPlayer player, Vec3d where, net.minecraft.item.ItemStack stack, EnumHand hand) {
+        if (!touch(player, hand)) return super.applyPlayerInteraction(player, where, stack, hand);
+        return mind().useBody(new PlayerImpl(player)) ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
+    }
+    *///?} else if >=1.8 {
+    /*@Override
+    public boolean interactAt(EntityPlayer player, Vec3d where) {
+        return touch(player, EnumHand.MAIN_HAND) ? mind().useBody(new PlayerImpl(player)) : super.interactAt(player, where);
+    }
+    *///?}
 
     // ------------------------------------------------- how it is called
 
@@ -564,7 +638,7 @@ public class ModCreature extends EntityLiving {
     public ITextComponent getDisplayName() {
         if (hasCustomName()) return super.getDisplayName();
         ITextComponent name = new TextComponentTranslation(title());
-        name.getStyle().setHoverEvent(getHoverEvent()).setInsertion(getCachedUniqueIdString());
+        /*? if >=1.8 {*/name.getStyle().setHoverEvent(getHoverEvent()).setInsertion(getCachedUniqueIdString());/*?}*/
         return name;
     }
 
@@ -595,25 +669,36 @@ public class ModCreature extends EntityLiving {
     }
 
     @Override
-    protected void playStepSound(BlockPos pos, Block block) {
+    /*? if >=1.8 {*/protected void playStepSound(BlockPos pos, Block block)/*?} else {*//*protected void playStepSound(int x, int y, int z, Block block)*//*?}*/ {
     }
 
     @Override
-    public boolean canBeLeashedTo(EntityPlayer player) {
+    /*? if >=1.9 {*/public boolean canBeLeashedTo(EntityPlayer player)/*?} else {*//*public boolean allowLeashing()*//*?}*/ {
         return false;
     }
 
     /** Boats and carts pick up whatever touches them. */
     @Override
+    //? if >=1.9 {
     protected boolean canBeRidden(Entity vehicle) {
         return false;
     }
+    //?} else {
+    /*public void mountEntity(Entity vehicle) {
+        if (vehicle == null) super.mountEntity(null);
+    }
+    *///?}
 
     /** Whoever keeps count of them expects to find them in their world. The portals only ask this. */
     @Override
+    //? if >=1.9 {
     public boolean isNonBoss() {
         return false;
     }
+    //?} else {
+    /*public void travelToDimension(int dimension) {
+    }
+    *///?}
 
     /** The game hides the small ones much nearer than where the players receive them. */
     @Override
@@ -629,17 +714,19 @@ public class ModCreature extends EntityLiving {
         return new AxisAlignedBB(posX - r, posY - down, posZ - r, posX + r, posY + Math.max(r, height), posZ + r);
     }
 
+    //? if >=1.9 {
     @Override
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {
         return sight();
     }
+    //?}
 
     /** Water takes three levels of the light of the sky per block, and a whale would be a black shape: here it takes much less. */
     @Override
     @SideOnly(Side.CLIENT)
-    public int getBrightnessForRender() {
-        int light = super.getBrightnessForRender(), deep = 0;
+    /*? if >=1.12 {*/public int getBrightnessForRender()/*?} else {*//*public int getBrightnessForRender(float partial)*//*?}*/ {
+        int light = super.getBrightnessForRender(/*? if <1.12 {*//*partial*//*?}*/), deep = 0;
         if (!isInWater()) return light;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(new BlockPos(posX, posY + getEyeHeight(), posZ));
         while (deep < 60 && world.getBlockState(p).getMaterial() == Material.WATER) {

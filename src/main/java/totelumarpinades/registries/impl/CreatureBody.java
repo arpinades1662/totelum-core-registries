@@ -76,7 +76,7 @@ final class CreatureBody implements CreatureRef {
 
     @Override
     public boolean strike(EntityRef other, float times) {
-        return other.hurt(this, Damage.ATTACK, (float) e.getAttributeValue(Attributes.ATTACK_DAMAGE) * times);
+        return other.hurt(this, Damage.ATTACK, (float) e.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * times);
     }
 
     @Override public void resize(float scale) { e.resize(scale); }

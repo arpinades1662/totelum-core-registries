@@ -3,7 +3,9 @@ package totelumarpinades.registries.impl.client;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
+//? if >=1.8 {
 import net.minecraft.client.renderer.culling.ICamera;
+//?}
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -27,7 +29,7 @@ final class DirectRenderer extends RenderLiving<ModCreature> {
     private final Skins skins = new Skins();
 
     DirectRenderer(RenderManager manager, CreatureSpec spec) {
-        super(manager, new ModelBase() {
+        super(/*? if >=1.8 {*/manager, /*?}*/new ModelBase() {
         }, 0);
         this.spec = spec;
     }
@@ -35,19 +37,30 @@ final class DirectRenderer extends RenderLiving<ModCreature> {
     /** Every mesh brings its own. The game does not ask, but another mod might. */
     @Override
     protected ResourceLocation getEntityTexture(ModCreature e) {
-        return TextureMap.LOCATION_MISSING_TEXTURE;
+        return /*? if >=1.8 {*/TextureMap.LOCATION_MISSING_TEXTURE/*?} else {*//*new ResourceLocation("missingno")*//*?}*/;
     }
 
+    //? if >=1.8 {
     @Override
     public boolean shouldRender(ModCreature e, ICamera camera, double x, double y, double z) {
+        //? if >=1.9 {
         return !Beyond.drawn(e) && super.shouldRender(e, camera, x, y, z);
+        //?} else {
+        /*return !Beyond.drawn(e) && e.isInRangeToRender3d(x, y, z) && (e.ignoreFrustumCheck || camera.isBoundingBoxInFrustum(e.sight()));
+        *///?}
     }
+    //?}
 
     @Override
     public void doRender(ModCreature e, double x, double y, double z, float yaw, float partial) {
         // The game reads it after drawing.
+        //? if >=1.8 {
         shadowSize = draw(e, x, y, z, partial);
         if (!renderOutlines) renderName(e, x, y, z);
+        //?} else {
+        /*shadowSize = Beyond.seen(e, x, y, z) ? draw(e, x, y, z, partial) : 0;
+        passSpecialRender(e, x, y, z);
+        *///?}
     }
 
     /** Returns how wide the round shadow of the game has to be. */
@@ -56,17 +69,19 @@ final class DirectRenderer extends RenderLiving<ModCreature> {
         if (d == null || e.isInvisible()) return 0;
         int light = (int) OpenGlHelper.lastBrightnessY << 16 | (int) OpenGlHelper.lastBrightnessX;
         eye.at(e, partial, Lens.zoom(), Lens.bright(light, partial));
+        //? if >=1.8 {
         if (renderOutlines) {
             setScoreTeamColor(e);
             GlStateManager.enableColorMaterial();
             GlStateManager.enableOutlineMode(getTeamColor(e));
         }
+        //?}
         GlStateManager.disableCull();
         GlStateManager.disableBlend();
         GlStateManager.enableAlpha();
         GlStateManager.enableRescaleNormal();
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
-        skins.at(e, x, y, z, partial, light, renderOutlines);
+        skins.at(e, x, y, z, partial, light, /*? if >=1.8 {*/renderOutlines/*?} else {*//*false*//*?}*/);
         try {
             d.draw(eye.view, skins);
         } finally {
@@ -76,11 +91,13 @@ final class DirectRenderer extends RenderLiving<ModCreature> {
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.disableRescaleNormal();
         GlStateManager.enableCull();
+        //? if >=1.8 {
         if (renderOutlines) {
             GlStateManager.disableOutlineMode();
             GlStateManager.disableColorMaterial();
             unsetScoreTeamColor();
         }
+        //?}
         return skins.round() ? spec.width() * 0.55f * e.size() : 0;
     }
 
@@ -151,10 +168,15 @@ final class DirectRenderer extends RenderLiving<ModCreature> {
                 GlStateManager.enableBlend();
                 Sheets.usualBlend();
             }
+            //? if >=1.8 {
             boolean mixed = red && setBrightness(who, partial, true);
             if (mixed) seeThrough();
             Corners.draw(true, true);
             if (mixed) unsetBrightness();
+            //?} else {
+            /*Corners.draw(true, true);
+            if (red && alpha == 1) redden(who.getBrightness(partial));
+            *///?}
             if (alpha < 1) GlStateManager.disableBlend();
         }
 
@@ -184,10 +206,36 @@ final class DirectRenderer extends RenderLiving<ModCreature> {
         }
     }
 
+    //? if <1.8 {
+    /*// What has just been drawn, again and only where it is seen: this version has its red over everything, and not mixed with the texture.
+    private static void redden(float bright) {
+        GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GlStateManager.disableTexture2D();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        GlStateManager.disableTexture2D();
+        GlStateManager.disableAlpha();
+        GlStateManager.enableBlend();
+        Sheets.usualBlend();
+        GlStateManager.depthFunc(GL11.GL_EQUAL);
+        GlStateManager.color(bright, 0, 0, 0.4f);
+        Corners.draw(false, false);
+        GlStateManager.color(1, 1, 1, 1);
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GlStateManager.disableBlend();
+        GlStateManager.enableAlpha();
+        GlStateManager.enableTexture2D();
+        GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GlStateManager.enableTexture2D();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+    }
+    *///?}
+
+    //? if >=1.8 {
     /** With its red, the game takes how solid something is only from its texture: what goes faintly over the skin would jump out with every blow. */
     private static void seeThrough() {
         GlStateManager.glTexEnvi(GL11.GL_TEXTURE_ENV, OpenGlHelper.GL_COMBINE_ALPHA, GL11.GL_MODULATE);
         GlStateManager.glTexEnvi(GL11.GL_TEXTURE_ENV, OpenGlHelper.GL_SOURCE1_ALPHA, OpenGlHelper.GL_PRIMARY_COLOR);
         GlStateManager.glTexEnvi(GL11.GL_TEXTURE_ENV, OpenGlHelper.GL_OPERAND1_ALPHA, GL11.GL_SRC_ALPHA);
     }
+    //?}
 }

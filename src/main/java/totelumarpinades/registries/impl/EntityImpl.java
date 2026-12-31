@@ -90,7 +90,11 @@ public final class EntityImpl implements EntityRef {
 
     @Override
     public double eyeY() {
+        //? if >=1.15 {
         return e.getEyeY();
+        //?} else {
+        /*return e.y + e.getEyeHeight();
+        *///?}
     }
 
     @Override
@@ -118,8 +122,10 @@ public final class EntityImpl implements EntityRef {
     public static boolean grounded(Entity e) {
         //? if >=1.20 {
         return e.onGround();
-        //?} else {
+        //?} elif >=1.16 {
         /*return e.isOnGround();
+        *///?} else {
+        /*return e.onGround;
         *///?}
     }
 
@@ -151,7 +157,11 @@ public final class EntityImpl implements EntityRef {
 
     @Override
     public boolean isAnimal() {
+        //? if >=1.14 {
         return e.getType().getCategory() == MobCategory.CREATURE;
+        //?} else {
+        /*return e instanceof net.minecraft.world.entity.animal.Animal || e instanceof ModCreature && ((ModCreature) e).spec().medium() != totelumarpinades.registries.api.CreatureSpec.Medium.WATER;
+        *///?}
     }
 
     @Override
@@ -392,7 +402,16 @@ public final class EntityImpl implements EntityRef {
 
     @Override
     public boolean isNeutral() {
+        //? if >=1.16 {
         return e instanceof net.minecraft.world.entity.NeutralMob;
+        //?} else {
+        /*// Those that only fight when someone looks for it: the game did not yet have a name for them.
+        //? if >=1.15 {
+        if (e instanceof net.minecraft.world.entity.animal.Bee) return true;
+        //?}
+        return e instanceof net.minecraft.world.entity.monster.PigZombie || e instanceof net.minecraft.world.entity.monster.EnderMan || e instanceof net.minecraft.world.entity.animal.Wolf
+                || e instanceof IronGolem || e instanceof net.minecraft.world.entity.animal.PolarBear;
+        *///?}
     }
 
     @Override
@@ -412,7 +431,7 @@ public final class EntityImpl implements EntityRef {
 
     @Override
     public void wake() {
-        if (e instanceof Player && ((Player) e).isSleeping()) ((Player) e).stopSleepInBed(true, true);
+        if (e instanceof Player && ((Player) e).isSleeping()) ((Player) e).stopSleepInBed(true, true/*? if <1.15 {*//*, false*//*?}*/);
     }
 
     @Override

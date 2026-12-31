@@ -97,7 +97,7 @@ final class Sheets implements ItemMesh.Layers {
         Minecraft.getMinecraft().entityRenderer.setupFogColor(true);
         GlStateManager.disableLighting();
         GlStateManager.enableBlend();
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_COLOR, GlStateManager.DestFactor.ONE);
+        GlStateManager.blendFunc(/*? if >=1.9 {*/GlStateManager.SourceFactor.SRC_COLOR, GlStateManager.DestFactor.ONE/*?} else {*//*GL11.GL_SRC_COLOR, GL11.GL_ONE*//*?}*/);
         GlStateManager.depthFunc(GL11.GL_EQUAL);
         GlStateManager.depthMask(false);
         GlStateManager.color(0.38f, 0.19f, 0.608f, 1);
@@ -124,7 +124,7 @@ final class Sheets implements ItemMesh.Layers {
     }
 
     static void usualBlend() {
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        GlStateManager.tryBlendFuncSeparate(/*? if >=1.9 {*/GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO/*?} else {*//*GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO*//*?}*/);
     }
 
     static void bind(ResourceLocation texture) {

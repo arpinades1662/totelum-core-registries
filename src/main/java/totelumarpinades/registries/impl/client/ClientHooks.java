@@ -27,7 +27,17 @@ public final class ClientHooks {
         HeldHooks.steady();
     }
 
-    static void hud(CanvasImpl canvas) {
+    //? if <1.16 {
+    /*public static void hud() {
+        hud(new CanvasImpl());
+        //? if <1.15 {
+        /^// What the game draws next expects it.
+        com.mojang.blaze3d.platform.GlStateManager.color4f(1, 1, 1, 1);
+        ^///?}
+    }
+    *///?}
+
+    public static void hud(CanvasImpl canvas) {
         if (hidden() || Minecraft.getInstance().player == null) return;
         float partial = partialTick();
         Client.HUD.fire(h -> h.draw(canvas, partial));

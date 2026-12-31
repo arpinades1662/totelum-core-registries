@@ -88,7 +88,11 @@ abstract class ArmPoseMixin {
 @Mixin(PlayerRenderer.class)
 abstract class ArmPoseMixin {
     @Inject(method = "getArmPose", at = @At("HEAD"), cancellable = true)
+    //? if >=1.16 {
     private static void totelumregistries$pose(AbstractClientPlayer who, InteractionHand hand, CallbackInfoReturnable<HumanoidModel.ArmPose> c) {
+    //?} else {
+    /*private void totelumregistries$pose(AbstractClientPlayer who, net.minecraft.world.item.ItemStack main, net.minecraft.world.item.ItemStack off, InteractionHand hand, CallbackInfoReturnable<HumanoidModel.ArmPose> c) {
+    *///?}
         if (hand == InteractionHand.MAIN_HAND && HeldHooks.twoHanded(who.getMainHandItem())) c.setReturnValue(HumanoidModel.ArmPose.BOW_AND_ARROW);
     }
 }

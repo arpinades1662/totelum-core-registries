@@ -1,8 +1,10 @@
 package totelumarpinades.registries.impl;
 
+//? if >=1.12 {
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.PlayerAdvancements;
+//?}
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
@@ -111,10 +113,10 @@ public final class PlayerImpl implements PlayerRef {
         player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
         ForgeEventFactory.onPlayerDestroyItem(player, was, EnumHand.MAIN_HAND);
         // The game counts on the computer of the player having broken it too, and does not tell.
-        ((EntityPlayerMP) player).connection.sendPacket(new SPacketSoundEffect(SoundEvents.ENTITY_ITEM_BREAK, player.getSoundCategory(), player.posX, player.posY, player.posZ,
+        ((EntityPlayerMP) player).connection.sendPacket(new SPacketSoundEffect(/*? if >=1.9 {*/SoundEvents.ENTITY_ITEM_BREAK, player.getSoundCategory()/*?} else {*//*SoundEvents.ENTITY_ITEM_BREAK.getSoundName().toString()*//*?}*/, player.posX, player.posY, player.posZ,
                 0.8f, 0.8f + 0.4f * player.getRNG().nextFloat()));
         ((WorldServer) player.world).spawnParticle(EnumParticleTypes.ITEM_CRACK, player.posX, player.posY + player.getEyeHeight() - 0.3, player.posZ, 5, 0.1, 0.1, 0.1, 0.05,
-                Item.getIdFromItem(was.getItem()), was.getMetadata());
+                new int[]{Item.getIdFromItem(was.getItem()), was.getMetadata()});
     }
 
     @Override
@@ -129,6 +131,9 @@ public final class PlayerImpl implements PlayerRef {
 
     @Override
     public boolean award(String advancement) {
+        //? if <1.12 {
+        /*return false;
+        *///?} else {
         if (!(player instanceof EntityPlayerMP)) return false;
         PlayerAdvancements own = ((EntityPlayerMP) player).getAdvancements();
         Advancement a = ((EntityPlayerMP) player).server.getAdvancementManager().getAdvancement(new ResourceLocation(advancement));
@@ -136,6 +141,7 @@ public final class PlayerImpl implements PlayerRef {
         if (done == null || done.isDone()) return false;
         for (String c : done.getRemaningCriteria()) own.grantCriterion(a, c);
         return true;
+        //?}
     }
 
     @Override
@@ -161,6 +167,7 @@ public final class PlayerImpl implements PlayerRef {
             if (s.isEmpty() || !ids.test(ItemImpl.idOf(s))) continue;
             int taken = Math.min(amount, s.getCount());
             s.shrink(taken);
+            /*? if <1.11 {*//*if (s.isEmpty()) inventory().setInventorySlotContents(i, ItemStack.EMPTY);*//*?}*/
             amount -= taken;
         }
         return true;
@@ -169,7 +176,7 @@ public final class PlayerImpl implements PlayerRef {
     @Override
     public void give(ItemRef stack) {
         ItemStack all = (ItemStack) stack.raw();
-        player.addItemStackToInventory(all);
+        /*? if >=1.12 {*/player.addItemStackToInventory(all);/*?} else {*//*player.inventory.addItemStackToInventory(all);*//*?}*/
         while (!all.isEmpty()) player.dropItem(all.splitStack(all.getMaxStackSize()), false);
     }
 

@@ -1,12 +1,14 @@
 package totelumarpinades.registries.mixin;
 
+//? if >=1.15 {
 import com.mojang.blaze3d.vertex.PoseStack;
+import totelumarpinades.registries.impl.client.Sheets;
+//?}
 import net.minecraft.client.model.geom.ModelPart;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import totelumarpinades.registries.impl.client.Sheets;
 import totelumarpinades.registries.impl.client.Wearing;
 
 //? if >=1.21.9 {
@@ -19,6 +21,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.resources.ResourceLocation;
+*///?} elif <1.15 {
+/*import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 *///?} else {
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -44,6 +49,19 @@ abstract class WearArmMixin {
     @Inject(method = "renderHand", at = @At("TAIL"))
     private void totelumregistries$sleeve(PoseStack pose, MultiBufferSource buffers, int light, ResourceLocation skin, ModelPart arm, boolean sleeve, CallbackInfo c) {
         Wearing.arm(Minecraft.getInstance().player, arm, arm == ((PlayerRenderer) (Object) this).getModel().rightArm, pose, new Sheets(buffers), light);
+    }
+}
+*///?} elif <1.15 {
+/*@Mixin(PlayerRenderer.class)
+abstract class WearArmMixin {
+    @Inject(method = "renderRightHand", at = @At("TAIL"))
+    private void totelumregistries$right(AbstractClientPlayer who, CallbackInfo c) {
+        Wearing.arm(who, ((PlayerRenderer) (Object) this).getModel().rightArm, true);
+    }
+
+    @Inject(method = "renderLeftHand", at = @At("TAIL"))
+    private void totelumregistries$left(AbstractClientPlayer who, CallbackInfo c) {
+        Wearing.arm(who, ((PlayerRenderer) (Object) this).getModel().leftArm, false);
     }
 }
 *///?} else {

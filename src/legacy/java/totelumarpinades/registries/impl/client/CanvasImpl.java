@@ -79,8 +79,7 @@ final class CanvasImpl implements Canvas {
         mc.getTextureManager().bindTexture(new ResourceLocation(texture));
         GlStateManager.color(1, 1, 1, 1);
         GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        Sheets.usualBlend();
         Gui.drawScaledCustomSizeModalRect(x, y, u, v, regionWidth, regionHeight, width, height, textureWidth, textureHeight);
     }
 
@@ -94,7 +93,13 @@ final class CanvasImpl implements Canvas {
     /** When the screen has been drawn: what came later would cover it. */
     static void late(net.minecraft.client.gui.GuiScreen screen, int mouseX, int mouseY) {
         if (waiting != null) {
+            //? if >=1.12 {
             screen.drawHoveringText(waiting, mouseX, mouseY);
+            //?} else if >=1.8.9 {
+            /*net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(waiting, mouseX, mouseY, screen.width, screen.height, -1, Minecraft.getMinecraft().fontRenderer);
+            *///?} else {
+            /*Tips.draw(waiting, mouseX, mouseY, screen.width, screen.height);
+            *///?}
             GlStateManager.disableLighting();
         }
         waiting = null;
@@ -107,7 +112,7 @@ final class CanvasImpl implements Canvas {
         GlStateManager.enableRescaleNormal();
         GlStateManager.enableDepth();
         RenderHelper.enableGUIStandardItemLighting();
-        mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);
+        /*? if >=1.8 {*/mc.getRenderItem().renderItemAndEffectIntoGUI(stack, x, y);/*?} else {*//*net.minecraft.client.renderer.RenderItem.getInstance().renderItemAndEffectIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, x, y);*//*?}*/
         RenderHelper.disableStandardItemLighting();
         GlStateManager.disableDepth();
         GlStateManager.disableRescaleNormal();

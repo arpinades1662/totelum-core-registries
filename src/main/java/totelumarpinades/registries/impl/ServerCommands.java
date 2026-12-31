@@ -59,6 +59,10 @@ final class ServerCommands {
     //?}
 
     private static int run(CommandSpec spec, CommandSourceStack source, String args) {
+        //? if >=1.14 && <1.16 {
+        /*// In these versions what comes by RCON runs outside the thread of the world, where chests do not exist and chunks do not load.
+        if (!source.getServer().isSameThread()) return java.util.concurrent.CompletableFuture.supplyAsync(() -> run(spec, source, args), source.getServer()).join();
+        *///?}
         boolean[] failed = {false};
         spec.action().run(new CommandSpec.Call() {
             @Override

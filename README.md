@@ -1,6 +1,6 @@
 # Totelum Core Registries
 
-A library mod: one simple API for registries, events, commands, networking and configs, the same from Minecraft 1.12.2 to 26.4.1 on Forge, NeoForge and Fabric. MIT license.
+A library mod: one simple API for registries, events, commands, networking and configs, the same from Minecraft 1.7.10 to 26.4.1 on Forge, NeoForge, Fabric and Quilt. MIT license.
 
 On its own it adds nothing to the game. Install it when another mod asks for it. On Fabric it also needs Fabric API.
 
@@ -12,7 +12,7 @@ The API lives in `totelumarpinades.registries.api`. It is plain Java 8 with no M
 public final class MyMod {
     private static final ModContext MOD = Totelum.mod("mymod");
 
-    /** Call it from your Fabric, Forge or NeoForge entry point. In 1.12.2, from pre-init. */
+    /** Call it from your Fabric, Forge or NeoForge entry point. In 1.12.2 and older, from pre-init. */
     public static void init() {
         MOD.tab("main").register();                       // tabs go before their items
 
@@ -80,8 +80,10 @@ Block entities with inventory, vehicles and projectiles, and world generation ha
 ### Differences between versions
 
 - Blocks need the `mineable/*` tags from 1.17 on; before that, the tool comes from the kind of block.
-- `HeldControl.arms` (posing the arms of the player) does nothing in 1.12.2.
-- 1.12.2 finds blocks, items, entities, biomes, particles and sounds by their modern names; those that it does not have do nothing. There, advancements and loot tables go in `assets/<mod>/advancements` and `assets/<mod>/loot_tables`.
+- `HeldControl.arms` (posing the arms of the player) does nothing in 1.12.2 and older.
+- 1.12.2 and older find blocks, items, entities, biomes, particles and sounds by their modern names; those that they do not have do nothing. There, advancements and loot tables go in `assets/<mod>/advancements` and `assets/<mod>/loot_tables`.
+- Entity tags do not exist before 1.14, advancements before 1.12, the left hand and attack speed before 1.9, and spectators before 1.8: asking for them always says no.
+- Before 1.12, recipes in JSON are read by the library, and in 1.7.10 the models too.
 - Enchantments and biomes stopped being code registries: they are data files from 1.21 and 1.18.
 - Creatures are bent by the graphics card, with OpenGL 3.3 or newer and, from 26.2, also with Vulkan. With a shader pack, or if the card cannot (in 1.12.2 and 1.16.5, on any Mac), the processor bends them and they have no fur.
 
@@ -96,8 +98,9 @@ You need JDK 25 to run Gradle. The other Java versions are downloaded when a bui
 Use a version, a loader or a version-loader pair in `-Pnodos`, separated by commas. Without it, everything is built. The jars go to `dist/`.
 
 - `src/core`: the API, plain Java 8
-- `src/main`: Minecraft 1.16.5 and later
-- `src/legacy`: Minecraft 1.12.2
+- `src/main`: Minecraft 1.13.2 and later
+- `src/legacy`: Minecraft 1.12.2 and older, with the names of 1.12.2
+- `src/ancient`: what those older versions do not have
 - `entorno`: build logic and one file per Minecraft version
 
 ## Download

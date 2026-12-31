@@ -16,7 +16,7 @@ final class PlatformImpl implements Platform {
 
     @Override
     public String minecraftVersion() {
-        return ForgeVersion.mcVersion;
+        return /*? if >=1.8 {*/ForgeVersion.mcVersion/*?} else {*//*Loader.MC_VERSION*//*?}*/;
     }
 
     @Override

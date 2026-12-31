@@ -23,7 +23,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.Heightmap;
+//? if >=1.16 {
 import net.minecraft.world.level.storage.LevelResource;
+//?}
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -78,7 +80,15 @@ public final class WorldImpl implements WorldRef {
 
     @Override
     public String dimension() {
+        return dimension(level);
+    }
+
+    static String dimension(Level level) {
+        //? if >=1.16 {
         return Ids.of(level.dimension());
+        //?} else {
+        /*return net.minecraft.world.level.dimension.DimensionType.getName(level.dimension.getType()).toString();
+        *///?}
     }
 
     @Override
@@ -141,11 +151,19 @@ public final class WorldImpl implements WorldRef {
     public BlockHit trace(EntityRef who, double fromX, double fromY, double fromZ, double toX, double toY, double toZ) {
         double k = LoadedPath.fraction(fromX, fromZ, toX, toZ, this::ready);
         Vec3 from = new Vec3(fromX, fromY, fromZ), to = new Vec3(fromX + (toX - fromX) * k, fromY + (toY - fromY) * k, fromZ + (toZ - fromZ) * k);
+        //? if <1.14 {
+        /*HitResult hit = level.rayTraceBlocks(from, to, net.minecraft.util.math.RayTraceFluidMode.NEVER, true, false);
+        if (hit == null || hit.type != HitResult.Type.BLOCK) return null;
+        net.minecraft.core.Direction side = hit.sideHit;
+        return new BlockHit(Refs.block(level, hit.getBlockPos(), level.getBlockState(hit.getBlockPos())), hit.location.x, hit.location.y, hit.location.z,
+                side.getStepX(), side.getStepY(), side.getStepZ());
+        *///?} else {
         BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, (Entity) who.raw()));
         if (hit.getType() == HitResult.Type.MISS) return null;
         Vec3 at = hit.getLocation();
         return new BlockHit(Refs.block(level, hit.getBlockPos(), level.getBlockState(hit.getBlockPos())), at.x, at.y, at.z,
                 hit.getDirection().getStepX(), hit.getDirection().getStepY(), hit.getDirection().getStepZ());
+        //?}
     }
 
     @Override
@@ -188,7 +206,11 @@ public final class WorldImpl implements WorldRef {
         return level.getBiome(pos(x, y, z)).unwrapKey().map(Ids::of).orElse("");
         //?} else {
         /*Biome b = level.getBiome(pos(x, y, z));
+        //? if >=1.16.2 {
         ResourceLocation id = level.registryAccess().registryOrThrow(Registry.BIOME_REGISTRY).getKey(b);
+        //?} else {
+        /^ResourceLocation id = Registry.BIOME.getKey(b);
+        ^///?}
         return id == null ? "" : id.toString();
         *///?}
     }
@@ -239,7 +261,16 @@ public final class WorldImpl implements WorldRef {
 
     /** The game says that it has a chunk as soon as someone asks for it, and then looking at it waits until it is made. */
     boolean ready(int cx, int cz) {
-        return level.getChunkSource().getChunkNow(cx, cz) != null;
+        return chunk(level, cx, cz) != null;
+    }
+
+    static net.minecraft.world.level.chunk.LevelChunk chunk(Level level, int cx, int cz) {
+        //? if >=1.14.4 {
+        return level.getChunkSource().getChunkNow(cx, cz);
+        //?} else {
+        /*// Without waiting for one that is still on its way.
+        return level.getChunkSource().hasChunk(cx, cz) ? level.getChunkSource().getChunk(cx, cz, false) : null;
+        *///?}
     }
 
     @Override
@@ -356,7 +387,11 @@ public final class WorldImpl implements WorldRef {
 
     @Override
     public File folder() {
+        //? if >=1.16 {
         return ((ServerLevel) level).getServer().getWorldPath(LevelResource.ROOT).toFile();
+        //?} else {
+        /*return ((ServerLevel) level).getLevelStorage().getFolder();
+        *///?}
     }
 
     @Override

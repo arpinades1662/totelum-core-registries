@@ -12,7 +12,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import totelumarpinades.registries.api.Totelum;
 import totelumarpinades.registries.impl.client.NeoForgeClient;
-//? if >=26.1 {
+//? if >=26.1.2 {
 /^import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 ^///?} else {
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -27,7 +27,11 @@ import net.neoforged.neoforge.event.TickEvent;
 public final class NeoForgeEntry {
     public NeoForgeEntry(IEventBus mod) {
         mod.addListener(Registrar::onRegister);
+        //? if >=1.20.4 {
         mod.addListener(Network::onPayloads);
+        //?} else {
+        /^Network.init();
+        ^///?}
         mod.addListener((EntityAttributeCreationEvent e) -> ModCreature.attributes(e::put));
         if (Totelum.platform().isClient()) NeoForgeClient.init(mod);
         IEventBus game = NeoForge.EVENT_BUS;
@@ -44,7 +48,7 @@ public final class NeoForgeEntry {
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> Hooks.join(e.getEntity()));
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Hooks.leave(e.getEntity()));
         game.addListener((RegisterCommandsEvent e) -> ServerCommands.register(e.getDispatcher()));
-        //? if >=26.1 {
+        //? if >=26.1.2 {
         /^game.addListener((BreakBlockEvent e) -> {
         ^///?} else {
         game.addListener((BlockEvent.BreakEvent e) -> {

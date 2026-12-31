@@ -14,7 +14,7 @@ import totelumarpinades.registries.impl.client.ClientHooks;
 /*import net.minecraft.client.gui.GuiGraphicsExtractor;
 *///?} elif >=1.20 {
 import net.minecraft.client.gui.GuiGraphics;
-//?} else {
+//?} elif >=1.16 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
 
@@ -40,14 +40,24 @@ abstract class InventoryMixin extends AbstractContainerScreen<InventoryMenu> {
     private void totelumregistries$inventory(GuiGraphics g, float partial, int mouseX, int mouseY, CallbackInfo c) {
         ClientHooks.inventory(new CanvasImpl(g), leftPos, topPos, mouseX, mouseY);
     }
-    //?} else {
+    //?} elif <1.16 {
+    /*@Inject(method = "renderBg", at = @At("TAIL"))
+    private void totelumregistries$inventory(float partial, int mouseX, int mouseY, CallbackInfo c) {
+        ClientHooks.inventory(new CanvasImpl(), leftPos, topPos, mouseX, mouseY);
+    }
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void totelumregistries$tooltip(int mouseX, int mouseY, float partial, CallbackInfo c) {
+        CanvasImpl.late(mouseX, mouseY);
+    }
+    *///?} else {
     /*@Inject(method = "renderBg", at = @At("TAIL"))
     private void totelumregistries$inventory(PoseStack g, float partial, int mouseX, int mouseY, CallbackInfo c) {
         ClientHooks.inventory(new CanvasImpl(g), leftPos, topPos, mouseX, mouseY);
     }
     *///?}
 
-    //? if <1.19.4 {
+    //? if >=1.16 && <1.19.4 {
     /*@Inject(method = "render", at = @At("TAIL"))
     private void totelumregistries$tooltip(PoseStack g, int mouseX, int mouseY, float partial, CallbackInfo c) {
         CanvasImpl.late(g, mouseX, mouseY);

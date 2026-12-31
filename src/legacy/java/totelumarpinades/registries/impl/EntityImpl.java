@@ -75,7 +75,8 @@ public final class EntityImpl implements EntityRef {
 
     @Override
     public double y() {
-        return e.posY;
+        // The player of this computer was where its eyes are.
+        return e.posY/*? if <1.8 {*//* - e.yOffset*//*?}*/;
     }
 
     @Override
@@ -85,6 +86,7 @@ public final class EntityImpl implements EntityRef {
 
     @Override
     public double eyeY() {
+        /*? if <1.8 {*//*if (e instanceof EntityPlayer && e.world.isRemote) return y() + (e.isSneaking() ? 1.54 : 1.62);*//*?}*/
         return e.posY + e.getEyeHeight();
     }
 
@@ -240,8 +242,8 @@ public final class EntityImpl implements EntityRef {
 
     @Override
     public void addEffect(String id, int ticks, int level) {
-        Potion p = Potion.REGISTRY.getObject(new ResourceLocation(id));
-        if (living() != null && p != null) living().addPotionEffect(new PotionEffect(p, ticks, level));
+        Potion p = OldNames.effect(id);
+        if (living() != null && p != null) living().addPotionEffect(new PotionEffect(p/*? if <1.9 {*//*.id*//*?}*/, ticks, level));
     }
 
     /** With a number that is not one, whatever it touched would be lost: the game could not save it. */
@@ -291,7 +293,8 @@ public final class EntityImpl implements EntityRef {
     @Override
     public double attribute(Attribute a) {
         IAttributeInstance i = living() == null ? null : living().getEntityAttribute(find(a));
-        return i == null ? 0 : i.getAttributeValue();
+        // What it wears was not in the attribute yet.
+        return i == null ? 0 : i.getAttributeValue()/*? if <1.9 {*//* + (a == Attribute.ARMOR ? living().getTotalArmorValue() : 0)*//*?}*/;
     }
 
     @Override
@@ -318,7 +321,7 @@ public final class EntityImpl implements EntityRef {
     @Override
     public void setGear(GearSlot slot, ItemRef stack, float chance) {
         if (!(e instanceof EntityLiving)) return;
-        e.setItemStackToSlot(Fighting.slot(slot), (ItemStack) stack.raw());
+        ((EntityLiving) e).setItemStackToSlot(Fighting.slot(slot), (ItemStack) stack.raw());
         ((EntityLiving) e).setDropChance(Fighting.slot(slot), chance);
     }
 

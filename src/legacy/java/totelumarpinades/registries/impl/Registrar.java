@@ -1,12 +1,16 @@
 package totelumarpinades.registries.impl;
 
 import net.minecraft.util.ResourceLocation;
+//? if >=1.12 {
 import net.minecraftforge.event.RegistryEvent;
+//?}
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+//? if >=1.12 {
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
+//?}
 import totelumarpinades.registries.api.Entry;
 
 import java.util.ArrayList;
@@ -59,7 +63,7 @@ public final class Registrar {
 
     private static final Map<String, List<Object>> DONE = new HashMap<>();
 
-    static List<Object> registered(String registry) {
+    public static List<Object> registered(String registry) {
         return DONE.getOrDefault(registry, new ArrayList<>());
     }
 
@@ -74,6 +78,14 @@ public final class Registrar {
         return list == null ? new ArrayList<>() : list;
     }
 
+    //? if <1.12 {
+    /*// When every mod has said what it wants, in the order in which later Forge asks for it.
+    static void all() {
+        for (String r : new String[]{"block", "item", "entity_type", "sound_event", "mob_effect", "potion", "enchantment", "worldgen/biome", "villager_profession"}) {
+            for (Pending<?> p : take("minecraft:" + r)) owned(p);
+        }
+    }
+    *///?} else {
     // Raw on purpose: that way Forge sends the event of every registry.
     @SuppressWarnings("rawtypes")
     @SubscribeEvent
@@ -81,29 +93,37 @@ public final class Registrar {
         String name = event.getName().toString();
         for (Pending<?> p : take(MODERN.getOrDefault(name, name))) owned(event.getRegistry(), p);
     }
+    //?}
 
     /** Forge blames the active mod for each name: it has to be the owner of the entry, not this library. */
     @SuppressWarnings("rawtypes")
-    private static void owned(IForgeRegistry registry, Pending<?> p) {
+    private static void owned(/*? if >=1.12 {*/IForgeRegistry registry, /*?}*/Pending<?> p) {
         Loader loader = Loader.instance();
         ModContainer before = loader.activeModContainer();
         ModContainer owner = loader.getIndexedModList().get(p.entry.id().split(":")[0]);
         if (owner != null) loader.setActiveModContainer(owner);
         try {
-            register(registry, p);
+            register(/*? if >=1.12 {*/registry, /*?}*/p);
         } finally {
             loader.setActiveModContainer(before);
         }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static <T> void register(IForgeRegistry registry, Pending<T> p) {
+    private static <T> void register(/*? if >=1.12 {*/IForgeRegistry registry, /*?}*/Pending<T> p) {
         T object = p.factory.get();
         if (object == null) throw new NullPointerException("The factory of " + p.entry + " returned null");
+        //? if >=1.12 {
         IForgeRegistryEntry entry = (IForgeRegistryEntry) object;
         // The types of entities come with it from their builder, and it cannot be given twice.
         if (entry.getRegistryName() == null) entry.setRegistryName(new ResourceLocation(p.entry.id()));
+        // Until 1.12.1 Forge puts those in their registry by itself.
+        /*? if <1.12.2 {*//*if (registry.getValue(entry.getRegistryName()) != entry)*//*?}*/
         registry.register(entry);
+        //?} else {
+        /*// The creatures are already in their place.
+        if (!p.entry.registry().equals("minecraft:entity_type")) Shelf.put(object, p.entry.id());
+        *///?}
         DONE.computeIfAbsent(p.entry.registry(), k -> new ArrayList<>()).add(object);
         p.entry.bind(object);
     }

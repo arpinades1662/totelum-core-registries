@@ -29,13 +29,29 @@ public final class Hooks {
 
     @SubscribeEvent
     public void onTick(TickEvent.ServerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END) return;
+        if (e.phase != TickEvent.Phase.END) {
+            /*? if <1.8 {*//*Network.now(net.minecraftforge.fml.relauncher.Side.SERVER);*//*?}*/
+            return;
+        }
         EntityHooks.appeared();
         Events.SERVER_TICK.fire(Runnable::run);
         net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
         if (server == null || !joined) return;
         for (net.minecraft.world.WorldServer w : server.worlds) Events.WORLD_TICK.fire(x -> x.accept(new WorldImpl(w)));
     }
+
+    //? if <1.11 {
+    /*// Until 1.11 a stack with nothing left stayed in its place, as a zero, unless somebody took it away.
+    @SubscribeEvent
+    public void onPlayer(TickEvent.PlayerTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        net.minecraft.entity.player.InventoryPlayer all = e.player.inventory;
+        for (int i = 0; i < all.getSizeInventory(); i++) {
+            net.minecraft.item.ItemStack s = all.getStackInSlot(i);
+            if (s != null && s.isEmpty()) all.setInventorySlotContents(i, net.minecraft.item.ItemStack.EMPTY);
+        }
+    }
+    *///?}
 
     @SubscribeEvent
     public void onJoin(PlayerEvent.PlayerLoggedInEvent e) {

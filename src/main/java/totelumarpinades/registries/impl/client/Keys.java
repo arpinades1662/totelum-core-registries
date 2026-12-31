@@ -25,9 +25,17 @@ public final class Keys {
 
     static synchronized KeyRef create(String modId, String name, String defaultKey) {
         InputConstants.Key bound = InputConstants.getKey("key.keyboard." + defaultKey);
+        //? if fabric && (<1.14.4 || (>=1.15 && <1.15.2)) {
+        /*net.fabricmc.fabric.api.client.keybinding.FabricKeyBinding key = net.fabricmc.fabric.api.client.keybinding.FabricKeyBinding.Builder.create(
+                totelumarpinades.registries.impl.Ids.of(modId + ":" + name), bound.getType(), bound.getValue(), category(modId)).build();
+        net.fabricmc.fabric.api.client.keybinding.KeyBindingRegistry.INSTANCE.addCategory(category(modId));
+        *///?} else {
         KeyMapping key = new KeyMapping("key." + modId + "." + name, bound.getType(), bound.getValue(), category(modId));
+        //?}
         //? if fabric && >=26.1 {
         /*net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(key);
+        *///?} elif fabric && (<1.14.4 || (>=1.15 && <1.15.2)) {
+        /*net.fabricmc.fabric.api.client.keybinding.KeyBindingRegistry.INSTANCE.register(key);
         *///?} elif fabric {
         net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(key);
         //?} else {
@@ -78,7 +86,7 @@ public final class Keys {
 
         @Override
         public String boundTo() {
-            return key.getTranslatedKeyMessage().getString();
+            return key.getTranslatedKeyMessage()/*? if >=1.16 {*/.getString()/*?}*/;
         }
     }
 }

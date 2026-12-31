@@ -35,12 +35,17 @@ final class ServerCommand extends CommandBase {
     }
 
     @Override
+    //? if >=1.9 {
     public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
         return spec.permission() == 0 || super.checkPermission(server, sender);
+    //?} else {
+    /*public boolean canCommandSenderUseCommand(ICommandSender sender) {
+        return spec.permission() == 0 || super.canCommandSenderUseCommand(sender);
+    *///?}
     }
 
     @Override
-    public void execute(MinecraftServer server, ICommandSender sender, String[] args) {
+    /*? if >=1.9 {*/public void execute(MinecraftServer server, ICommandSender sender, String[] args)/*?} else {*//*public void processCommand(ICommandSender sender, String[] args)*//*?}*/ {
         spec.action().run(new CommandSpec.Call() {
             @Override
             public String sender() {

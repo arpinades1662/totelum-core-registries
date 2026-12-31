@@ -27,6 +27,10 @@ public final class EntityHooks {
     private static final java.util.Queue<LivingEntity> NEW = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     public static void joined(net.minecraft.world.entity.Entity e) {
+        //? if <1.16 {
+        /*// There are no fireproof items yet: the void still destroys it.
+        if (e instanceof net.minecraft.world.entity.item.ItemEntity && !e.level.isClientSide() && ModItem.fireproof(((net.minecraft.world.entity.item.ItemEntity) e).getItem().getItem())) e.setInvulnerable(true);
+        *///?}
         if (e instanceof LivingEntity && !(e instanceof net.minecraft.world.entity.player.Player) && onServer((LivingEntity) e)) NEW.add((LivingEntity) e);
     }
 

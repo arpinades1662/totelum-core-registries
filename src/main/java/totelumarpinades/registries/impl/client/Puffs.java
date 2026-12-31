@@ -1,9 +1,11 @@
 package totelumarpinades.registries.impl.client;
 
+//? if >=1.15 {
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+//?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -16,7 +18,11 @@ import totelumarpinades.registries.internal.ShaderPacks;
 *///?} else {
 import net.minecraft.client.ParticleStatus;
 //?}
-//? if <1.21.9 {
+//? if <1.15 {
+/*import com.mojang.blaze3d.platform.GlStateManager;
+import org.lwjgl.opengl.GL11;
+*///?}
+//? if >=1.15 && <1.21.9 {
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
@@ -24,12 +30,12 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.world.phys.AABB;
 //?}
-//? if <26.2 {
+//? if >=1.15 && <26.2 {
 import net.minecraft.client.renderer.MultiBufferSource;
 //?}
 //? if >=1.21.11 {
 /*import net.minecraft.client.renderer.rendertype.RenderType;
-*///?} else {
+*///?} elif >=1.15 {
 import net.minecraft.client.renderer.RenderType;
 //?}
 //? if >=1.21.9 {
@@ -74,7 +80,7 @@ public final class Puffs {
             FIELD.clear();
             world = level;
         }
-        //? if <1.21.9 {
+        //? if >=1.15 && <1.21.9 {
         Carrier.wake(level);
         //?}
         int light = Lens.light(level, new BlockPos((int) Math.floor(p.x), (int) Math.floor(p.y + 0.3), (int) Math.floor(p.z)));
@@ -102,11 +108,23 @@ public final class Puffs {
         }
     }
 
+    //? if >=1.15 {
     /** Null until its image arrives. The type of the shadows is the only one that neither hides what is behind nor cuts what is almost see-through; shader packs do not draw it. */
     private static RenderType type() {
         ResourceLocation image = SmoothTexture.over(IMAGE, false, 512);
-        return image == null ? null : ShaderPacks.inUse() ? Types.clear(image) : Types.shadow(image);
+        return image == null ? null : ShaderPacks.inUse() ? Types.clear(image) : /*? if >=1.17 {*/Types.shadow(image)/*?} else {*//*unlit(Types.shadow(image))*//*?}*/;
     }
+
+    //? if <1.17 {
+    /*// Until 1.16 that one turns on the lamps of the game, which would make the clouds almost half as bright again.
+    private static RenderType unlit(RenderType usual) {
+        return new RenderType("totelumregistries:puffs", usual.format(), usual.mode(), usual.bufferSize(), false, true, () -> {
+            usual.setupRenderState();
+            RenderSystem.disableLighting();
+        }, usual::clearRenderState) {
+        };
+    }
+    *///?}
 
     private static void put(VertexConsumer out, float partial) {
         if (bent.length < FIELD.room()) bent = new float[FIELD.room() * 3 / 2];
@@ -119,7 +137,47 @@ public final class Puffs {
         }
     }
 
-    //? if <26.2 {
+    //?} else {
+    /*// When the game has finished the world, with its matrices: here the water goes after the particles.
+    public static void draw(float partial) {
+        if (FIELD.count() == 0) return;
+        ResourceLocation image = SmoothTexture.over(IMAGE, false, 512);
+        if (image == null) return;
+        boolean lit = !ShaderPacks.inUse();
+        if (bent.length < FIELD.room()) bent = new float[FIELD.room() * 3 / 2];
+        float[] b = bent;
+        Vec3 c = Lens.at();
+        int n = FIELD.build(c.x, c.y, c.z, Lens.yaw(), Lens.pitch(), partial, lit, b);
+        if (n == 0) return;
+        Corners.begin();
+        for (int i = 0, end = n * PuffField.VERTEX; i < end; i += PuffField.VERTEX) {
+            int argb = (int) (b[i + 8] * 255) << 24 | (int) (b[i + 5] * 255) << 16 | (int) (b[i + 6] * 255) << 8 | (int) (b[i + 7] * 255);
+            Corners.add(b[i], b[i + 1], b[i + 2], argb, b[i + 3], b[i + 4], (int) b[i + 9], 0, 1, 0);
+        }
+        // Their light is already in their color, unless a shader pack puts its own.
+        boolean had = Corners.lights(!lit);
+        // The game has just turned it off, but its numbers are still there.
+        GlStateManager.enableFog();
+        GlStateManager.disableLighting();
+        GlStateManager.disableCull();
+        GlStateManager.disableAlphaTest();
+        GlStateManager.enableBlend();
+        Corners.usualBlend();
+        GlStateManager.depthMask(false);
+        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        Sheets.bind(image);
+        Corners.draw(true, !lit);
+        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GlStateManager.depthMask(true);
+        GlStateManager.disableBlend();
+        GlStateManager.enableAlphaTest();
+        GlStateManager.enableCull();
+        GlStateManager.disableFog();
+        Corners.lights(had);
+    }
+    *///?}
+
+    //? if >=1.15 && <26.2 {
     /** Right now. */
     private static void draw(float partial) {
         RenderType type = FIELD.count() == 0 ? null : type();
@@ -130,7 +188,7 @@ public final class Puffs {
     }
     //?}
 
-    //? if <1.21.9 {
+    //? if >=1.15 && <1.21.9 {
     /** A particle that draws them all. */
     private static final class Carrier extends Particle {
         private static Carrier now;
@@ -202,7 +260,7 @@ public final class Puffs {
             //?}
         }
     }
-    //?} else {
+    //?} elif >=1.21.9 {
     /*// From the engine of the particles, when it looks at the world.
     public static void extract(ParticlesRenderState to, float partial) {
         if (FIELD.count() > 0) to.add(new Group(partial));

@@ -6,6 +6,7 @@ import net.minecraftforge.gradle.ForgeGradleExtensionForProject
 import net.minecraftforge.gradle.MinecraftExtensionForProject
 import net.minecraftforge.renamer.gradle.RenamerExtension
 import net.neoforged.moddevgradle.dsl.NeoForgeExtension
+import net.neoforged.moddevgradle.legacyforge.internal.NonStrictDependencyTransform
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -14,6 +15,7 @@ import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Copy
+import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.tasks.testing.Test
@@ -142,10 +144,19 @@ class ModPlugin : Plugin<Project> {
         val main = principal()
         main.java.srcDir(rootDir.resolve("src/core/java"))
         if (n.esLegacy) {
+            // Las anteriores a 1.12.2 salen del mismo código, con sus comentarios //? if resueltos (Antiguas.kt).
+            val preparar = if (!n.menorQue("1.12.2")) null else tasks.register<PrepararFuentes>("prepararFuentes") {
+                carpetas.from(rootDir.resolve("src/legacy/java"))
+                carpetas.from(rootDir.resolve("src/ancient/java"))
+                mc.set(n.mc)
+                salida.set(layout.buildDirectory.dir("generated/totelum/antiguas"))
+            }
             // Stonecutter añade el código moderno al evaluar; aquí se sustituye por el de 1.12.2.
             afterEvaluate {
-                main.java.setSrcDirs(listOf(rootDir.resolve("src/core/java"), rootDir.resolve("src/legacy/java")))
+                main.java.setSrcDirs(listOf(rootDir.resolve("src/core/java"), preparar ?: rootDir.resolve("src/legacy/java")))
                 main.resources.setSrcDirs(listOf(rootDir.resolve("src/main/resources"), rootDir.resolve("src/legacy/resources")))
+                // Los modelos de los que parten los de los mods, y que el juego no trae hasta 1.9.
+                if (n.menorQue("1.9")) main.resources.srcDir(rootDir.resolve("src/ancient/resources"))
             }
         }
 
@@ -189,15 +200,28 @@ class ModPlugin : Plugin<Project> {
             if (!n.esFabric) exclude("fabric.mod.json")
             if (!n.esNeoForge) exclude("META-INF/neoforge.mods.toml")
             if (!n.esForge || n.esLegacy) exclude("META-INF/mods.toml")
+            // Gradle no ve los cambios de lo que hay dentro de filesMatching.
+            if (n.esNeoForge && n.menorQue("1.20.4")) inputs.property("dependencias", "mandatory")
             if (n.esNeoForge && n.menorQue("1.20.5")) {
                 // NeoForge estrenó su propio archivo en 1.20.5; antes leía mods.toml.
-                filesMatching("META-INF/neoforge.mods.toml") { path = "META-INF/mods.toml" }
+                filesMatching("META-INF/neoforge.mods.toml") {
+                    path = "META-INF/mods.toml"
+                    // Las dos primeras todavía preguntan como Forge si una dependencia hace falta.
+                    if (n.menorQue("1.20.4")) filter { l: String -> l.replace(Regex("^(\\s*)type\\s*=\\s*\"(\\w+)\"")) { "${it.groupValues[1]}mandatory = ${it.groupValues[2] == "required"}" } }
+                }
             }
             if (n.esLegacy) filesMatching("assets/*/blockstates/*.json") {
                 // 1.12.2 llama "normal" a la variante única y ya busca los modelos dentro de block/.
                 filter { l: String -> l.replace("\"\":", "\"normal\":").replace(Regex("(\"model\"\\s*:\\s*\"[a-z0-9_.-]+:)block/"), "$1") }
             }
-            if (n.esLegacy) exclude("*.mixins.json", "assets/*/lang/*.json", "assets/*/items/**", "data/**")
+            // Hasta 1.10.2 los idiomas se buscan como en_US.
+            if (n.menorQue("1.11")) filesMatching("assets/*/lang/*.lang") {
+                name = name.removeSuffix(".lang").let { it.substringBefore('_') + "_" + it.substringAfter('_').uppercase() } + ".lang"
+            }
+            if (n.menorQue("1.9")) doLast { modelosDeAntes(destinationDir) }
+            if (n.esLegacy) exclude("assets/*/lang/*.json", "assets/*/items/**", "data/**")
+            if (n.sinMixin) exclude("*.mixins.json")
+            if (!n.sinMixin || n.esLegacy) exclude("META-INF/coremods.json", "META-INF/*.js")
 
             // Las carpetas de datos se escriben con los nombres nuevos (1.21+) y se adaptan a versiones viejas.
             if (n.menorQue("1.21")) {
@@ -227,9 +251,11 @@ class ModPlugin : Plugin<Project> {
         val impl = if (n.ofuscado) "modImplementation" else "implementation"
         dependencies.apply {
             add("minecraft", "com.mojang:minecraft:${n.mc}")
-            if (n.ofuscado) add("mappings", loom.officialMojangMappings())
+            if (n.menorQue("1.14.4")) add("mappings", loom.layered { mappings(MapeosViejos.archivo(n.entorno.resolve("../.tools").canonicalFile)) })
+            else if (n.ofuscado) add("mappings", loom.officialMojangMappings())
             add(impl, "net.fabricmc:fabric-loader:${n.dato("fabric.loader")}")
-            add(impl, "net.fabricmc.fabric-api:fabric-api:${n.dato("fabric.api")}")
+            // La de la 1.14 es de antes de partirla en módulos.
+            add(impl, "${if (n.mc == "1.14") "net.fabricmc:fabric" else "net.fabricmc.fabric-api:fabric-api"}:${n.dato("fabric.api")}")
             n.dependencias.forEach { add(impl, it) }
         }
         if (n.ofuscado) {
@@ -257,6 +283,12 @@ class ModPlugin : Plugin<Project> {
             runs.register("client") { client(); gameDirectory.set(file("run/client")) }
             runs.register("server") { server(); gameDirectory.set(file("run/server")); programArgument("--nogui") }
             mods.register(n.id) { sourceSet(main) }
+        }
+        if (n.menorQue("1.20.4") || n.mc == "1.20.5") dependencies.components {
+            withModule<NeoForgeViejo>("net.neoforged:neoforge")
+            withModule<NeoFormViejo>("net.neoforged:neoform")
+            // Mojang pide versiones exactas de sus librerías, y no son las de NeoForge.
+            withModule<NonStrictDependencyTransform>("net.neoforged:minecraft-dependencies")
         }
         n.dependencias.forEach { dependencies.add("implementation", it) }
         return tasks.named<Jar>("jar").flatMap { it.archiveFile }.map { it.asFile }
@@ -286,9 +318,11 @@ class ModPlugin : Plugin<Project> {
             }
         }
 
+        if (n.sinMixin && !n.esLegacy) tasks.named<JavaCompile>("compileJava") { exclude("**/mixin/**") }
+
         val minecraft = extensions.getByType<MinecraftExtensionForProject>()
         val fg = extensions.getByType<ForgeGradleExtensionForProject>()
-        if (n.esLegacy) minecraft.mappings(n.dato("forge.mapeos"), n.dato("forge.mapeos.version"))
+        if (n.version.containsKey("forge.mapeos")) minecraft.mappings(n.dato("forge.mapeos"), n.dato("forge.mapeos.version"))
         else minecraft.mappings("official", n.mc)
 
         repositories.apply {
@@ -311,10 +345,31 @@ class ModPlugin : Plugin<Project> {
         val forge = minecraft.dependency("net.minecraftforge:forge:${n.mc}-${n.dato("forge")}")
         dependencies.addProvider("implementation", forge.asProvider())
 
+        // Mojang no publicó sus nombres hasta la 1.14.4: antes se compila con un Forge al que se los ponemos nosotros.
+        val nombres = if (n.esLegacy || !n.version.containsKey("forge.mapeos")) null
+        else NombresForge(n.entorno.resolve("../.tools").canonicalFile, n.mc, n.dato("forge.mapeos"), n.dato("forge.mapeos.version")).also { it.preparar() }
+        val esForge = { f: File -> f.name.startsWith("forge-${n.mc}") && !f.name.endsWith("-launcher.jar") }
+        val conMojang = nombres?.let {
+            tasks.register<RenombrarMiembros>("ponerNombresDeMojang") {
+                entrada.from(main.compileClasspath.filter(esForge))
+                librerias.from(main.compileClasspath.filter { f -> !esForge(f) })
+                miembros.set(it.miembros)
+                desde.set(2)
+                hasta.set(3)
+                salida.set(layout.buildDirectory.file("mojang/forge-${n.mc}-mojang.jar"))
+            }.also { tarea ->
+                val clases = files(tarea) + main.compileClasspath.filter { f -> !esForge(f) }
+                tasks.named<JavaCompile>("compileJava") { classpath = clases }
+            }
+        }
+
         if (!n.esLegacy && n.menorQue("1.17")) {
             val traducir = tasks.register<TraducirClases>("traducirClases") {
-                mojang.set(gradle.gradleUserHomeDir.resolve("caches/minecraftforge/forgegradle/mavenizer/caches/minecraft_tasks/${n.mc}/client_mappings.txt"))
-                mcp.fileProvider(forge.toObfFile)
+                if (nombres != null) hecha.set(nombres.clases)
+                else {
+                    mojang.set(gradle.gradleUserHomeDir.resolve("caches/minecraftforge/forgegradle/mavenizer/caches/minecraft_tasks/${n.mc}/client_mappings.txt"))
+                    mcp.fileProvider(forge.toObfFile)
+                }
                 salida.set(layout.buildDirectory.dir("generated/totelum/java"))
             }
             // Las carpetas de main no se tocan: Stonecutter las lee para saber qué generar.
@@ -329,6 +384,30 @@ class ModPlugin : Plugin<Project> {
             }
         }
 
+        // La consola remota de desarrollo de las antiguas se cierra tras el primer mensaje: "mods probar" escribe en la del servidor.
+        if (n.esLegacy) tasks.withType<JavaExec>().configureEach { if (name == "runServer") standardInput = System.`in` }
+        if (n.menorQue("1.12.2")) {
+            // Se compila con los nombres de 1.12.2 y las clases vuelven después a los de su versión (Antiguas.kt).
+            val nombres = tasks.register<NombresModernos>("nombresModernos") {
+                entrada.from(configurations.named("compileClasspath"))
+                aSrg.fileProvider(forge.toSrgFile)
+                modernos.set(n.entorno.resolve("antiguas/nombres-39-1.12.txt"))
+                clases.set(n.entorno.resolve("antiguas/clases.txt"))
+                puentes.set(n.entorno.resolve("antiguas/puentes.txt"))
+                firmas.set(n.entorno.resolve("antiguas/firmas.txt"))
+                mc.set(n.mc)
+                salida.set(layout.buildDirectory.dir("antiguas"))
+            }
+            tasks.named<JavaCompile>("compileJava") {
+                val carpeta = nombres.flatMap { it.salida }
+                inputs.files(nombres).withPropertyName("nombresModernos")
+                options.isIncremental = false
+                options.compilerArgs.addAll(listOf("-Xmaxerrs", "1000"))
+                classpath = files(nombres.map { t -> t.salida.asFileTree.matching { include("*.jar") } }, configurations.getByName("compileClasspath").filter { !NombresModernos.esDelJuego(it) })
+                doLast { nombresNativos(unida.get().asFile, carpeta.get().asFile) }
+            }
+        }
+
         val jar = tasks.named<Jar>("jar") {
             if (n.conMixins) manifest.attributes(mapOf("MixinConfigs" to config))
         }
@@ -337,10 +416,23 @@ class ModPlugin : Plugin<Project> {
             return jar.flatMap { it.archiveFile }.map { it.asFile }
         }
 
+        if (nombres != null && !n.conMixins) {
+            n.dependencias.forEach { dependencies.add("implementation", it) }
+            val srg = tasks.register<RenombrarMiembros>("ponerNombresSrg") {
+                entrada.from(jar)
+                librerias.from(conMojang, main.compileClasspath.filter { !esForge(it) })
+                miembros.set(nombres.miembros)
+                desde.set(3)
+                hasta.set(4)
+                salida.set(layout.buildDirectory.file("libs/${n.id}-${project.version}-srg.jar"))
+            }
+            return srg.flatMap { it.salida }.map { it.asFile }
+        }
+
         // Hasta 1.20.4 el jar publicado tiene que llevar nombres SRG.
         pluginManager.apply("net.minecraftforge.renamer")
         val renamer = extensions.getByType<RenamerExtension>()
-        renamer.mappings(forge.toSrg)
+        if (nombres != null) renamer.setMappings(files(nombres.srg)) else renamer.mappings(forge.toSrg)
         n.dependencias.forEach { dependencies.addProvider("implementation", renamer.dependency(it)) }
         if (!n.conMixins) {
             return renamer.classes(jar) { archiveClassifier.set("srg") }.flatMap { it.output }.map { it.asFile }
@@ -354,6 +446,7 @@ class ModPlugin : Plugin<Project> {
         return renamer.classes(jar) {
             archiveClassifier.set("srg")
             mappings(mixin.generatedMappings)
+            if (nombres != null) libraries.setFrom(conMojang, main.compileClasspath.filter { f -> !esForge(f) })
         }.flatMap { it.output }.map { it.asFile }
     }
 }

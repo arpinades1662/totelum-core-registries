@@ -6,19 +6,27 @@ import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EntityList;
-import net.minecraft.entity.EntitySpawnPlacementRegistry;
+/*? if >=1.8 {*/import net.minecraft.entity.EntitySpawnPlacementRegistry;/*?}*/
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttribute;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
+//? if >=1.12 {
 import net.minecraft.entity.monster.AbstractIllager;
+//?}
+//? if >=1.11 {
 import net.minecraft.entity.monster.AbstractSkeleton;
+//?}
 import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.monster.EntityPigZombie;
+//? if >=1.10 {
 import net.minecraft.entity.monster.EntityPolarBear;
+//?}
+//? if >=1.12 {
 import net.minecraft.entity.monster.EntitySpellcasterIllager;
+//?}
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.Entity;
@@ -131,7 +139,8 @@ final class Fighting {
 
     static List<Gear> allGear() {
         List<Gear> all = new ArrayList<>();
-        for (Item item : Item.REGISTRY) {
+        for (Object one : Item.REGISTRY) {
+            Item item = (Item) one;
             try {
                 ItemStack stack = new ItemStack(item);
                 Gear g = stack.isEmpty() ? null : gear(stack);
@@ -149,7 +158,7 @@ final class Fighting {
         // The curses cannot be left out beforehand: if there is nothing else, another try.
         boolean done = false;
         for (int tries = 0; tries < 20 && !done; tries++) {
-            for (EnchantmentData e : EnchantmentHelper.buildEnchantmentList(random, stack, power, true)) {
+            for (EnchantmentData e : EnchantmentHelper.buildEnchantmentList(random, stack, power/*? if >=1.9 {*/, true/*?}*/)) {
                 if (e.enchantment.isCurse()) continue;
                 stack.addEnchantment(e.enchantment, e.enchantmentLevel);
                 done = true;
@@ -157,31 +166,47 @@ final class Fighting {
         }
     }
 
+    private static boolean isIllager(Entity e) {
+        /*? if >=1.12 {*/return e instanceof AbstractIllager;/*?}*/
+        /*? if >=1.11 <1.12 {*//*return e instanceof net.minecraft.entity.monster.EntityVindicator || isCaster(e);*//*?}*/
+        /*? if <1.11 {*//*return false;*//*?}*/
+    }
+
+    private static boolean isCaster(Entity e) {
+        /*? if >=1.12 {*/return e instanceof EntitySpellcasterIllager;/*?}*/
+        /*? if >=1.11 <1.12 {*//*return e instanceof net.minecraft.entity.monster.EntityEvoker;*//*?}*/
+        /*? if <1.11 {*//*return false;*//*?}*/
+    }
+
+    private static boolean isSkeleton(Entity e) {
+        return e instanceof /*? if >=1.11 {*/AbstractSkeleton/*?} else {*//*net.minecraft.entity.monster.EntitySkeleton*//*?}*/;
+    }
+
     static EntityRef.Arms arms(EntityLivingBase e) {
-        if (!(e instanceof EntityLiving) || e instanceof EntitySpellcasterIllager) return EntityRef.Arms.NONE;
+        if (!(e instanceof EntityLiving) || isCaster(e)) return EntityRef.Arms.NONE;
         ItemStack held = e.getHeldItemMainhand();
         if (held.getItem() instanceof ItemBow) return EntityRef.Arms.BOW;
-        if (e instanceof EntityZombie || e instanceof AbstractSkeleton || e instanceof AbstractIllager) return EntityRef.Arms.MELEE;
+        if (e instanceof EntityZombie || isSkeleton(e) || isIllager(e)) return EntityRef.Arms.MELEE;
         // Those of other mods: whoever comes with a weapon in its hand knows how to use it.
         return !held.isEmpty() && gear(held).kind == Gear.Kind.MELEE ? EntityRef.Arms.MELEE : EntityRef.Arms.NONE;
     }
 
     static boolean showsArmor(EntityLivingBase e) {
-        if (e instanceof AbstractIllager) return false;
-        if (e instanceof EntityZombie || e instanceof AbstractSkeleton) return true;
+        if (isIllager(e)) return false;
+        if (e instanceof EntityZombie || isSkeleton(e)) return true;
         for (EntityEquipmentSlot s : WORN) if (!e.getItemStackFromSlot(s).isEmpty()) return true;
         return false;
     }
 
     static boolean neutral(Entity e) {
-        return e instanceof EntityPigZombie || e instanceof EntityEnderman || e instanceof EntityPolarBear || e instanceof EntityWolf;
+        return e instanceof EntityPigZombie || e instanceof EntityEnderman /*? if >=1.10 {*/|| e instanceof EntityPolarBear/*?}*/ || e instanceof EntityWolf;
     }
 
     static boolean effect(EntityLivingBase e, String id, int ticks, int level, boolean particles) {
-        Potion p = Potion.REGISTRY.getObject(new ResourceLocation(id));
+        Potion p = OldNames.effect(id);
         if (p == null) return false;
         // More than three years of playing.
-        PotionEffect f = new PotionEffect(p, ticks < 0 ? Integer.MAX_VALUE : ticks, level, false, particles);
+        PotionEffect f = new PotionEffect(p/*? if <1.9 {*//*.id*//*?}*/, ticks < 0 ? Integer.MAX_VALUE : ticks, level, false, particles);
         if (!e.isPotionApplicable(f)) return false;
         e.addPotionEffect(f);
         return true;
@@ -196,13 +221,27 @@ final class Fighting {
         if (e instanceof EntityLiving) {
             e.setRotationYawHead(yaw);
             finish((EntityLiving) e, w, null);
+            //? if <1.11 {
+            /*totelumarpinades.registries.old.OnEntityList.settle(e, OldNames.entity(type));
+            if (type.equals("minecraft:wither_skeleton")) ((EntityLiving) e).setItemStackToSlot(EntityEquipmentSlot.MAINHAND, new ItemStack(net.minecraft.init.Items.STONE_SWORD));
+            *///?}
         }
         return !e.isDead && w.spawnEntity(e) ? new EntityImpl(e) : null;
     }
 
+    /** Nothing in its place, not even water. */
+    private static boolean fits(EntityLiving e) {
+        //? if >=1.8 {
+        return e.isNotColliding();
+        //?} else {
+        /*net.minecraft.util.math.AxisAlignedBB box = e.getEntityBoundingBox();
+        return e.world.checkNoEntityCollision(box) && e.world.getCollisionBoxes(e, box).isEmpty() && !e.world.containsAnyLiquid(box);
+        *///?}
+    }
+
     private static IEntityLivingData finish(EntityLiving e, WorldServer w, IEntityLivingData group) {
         if (ForgeEventFactory.doSpecialSpawn(e, w, (float) e.posX, (float) e.posY, (float) e.posZ, null)) return group;
-        return e.onInitialSpawn(w.getDifficultyForLocation(new BlockPos(e)), group);
+        return e./*? if >=1.8 {*/onInitialSpawn(w.getDifficultyForLocation(new BlockPos(e)), group)/*?} else {*//*onSpawnWithEgg(group)*//*?}*/;
     }
 
     /** What the game does in {@link WorldEntitySpawner} for one of the places it tries, which here cannot be asked for on its own. */
@@ -223,7 +262,7 @@ final class Fighting {
                 if (who == null) who = w.getSpawnListEntryForTypeAt(EnumCreatureType.MONSTER, p);
                 if (who == null) break;
                 if (!w.canCreatureTypeSpawnHere(EnumCreatureType.MONSTER, who, p)
-                        || !WorldEntitySpawner.canCreatureTypeSpawnAtLocation(EntitySpawnPlacementRegistry.getPlacementForEntity(who.entityClass), w, p)) continue;
+                        || !WorldEntitySpawner.canCreatureTypeSpawnAtLocation(/*? if >=1.8 {*/EntitySpawnPlacementRegistry.getPlacementForEntity(who.entityClass), w, p/*?} else {*//*EnumCreatureType.MONSTER, w, x, at.getY(), z*//*?}*/)) continue;
                 EntityLiving e;
                 try {
                     e = who.newInstance(w);
@@ -233,9 +272,9 @@ final class Fighting {
                 }
                 e.setLocationAndAngles(cx, at.getY(), cz, w.rand.nextFloat() * 360, 0);
                 Event.Result says = ForgeEventFactory.canEntitySpawn(e, w, (float) cx, at.getY(), (float) cz, null);
-                if (says != Event.Result.ALLOW && (says != Event.Result.DEFAULT || !e.getCanSpawnHere() || !e.isNotColliding())) continue;
+                if (says != Event.Result.ALLOW && (says != Event.Result.DEFAULT || !e.getCanSpawnHere() || !fits(e))) continue;
                 together = finish(e, w, together);
-                if (!e.isNotColliding() || !w.spawnEntity(e)) {
+                if (!fits(e) || !w.spawnEntity(e)) {
                     e.setDead();
                     continue;
                 }

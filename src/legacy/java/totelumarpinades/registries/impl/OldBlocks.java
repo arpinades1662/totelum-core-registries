@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Blocks of 1.12.2 with the names and the states of the later versions. */
-final class OldBlocks {
+public final class OldBlocks {
     private static final Map<String, IBlockState> STATES = new HashMap<>();
     private static final Map<Block, List<Row>> ROWS = new IdentityHashMap<>();
     /** Creatures ask for the name of what is around them all the time. Both sides do, and the states never change. */
@@ -30,6 +30,7 @@ final class OldBlocks {
             r.name = cut < 0 ? p[0] : p[0].substring(0, cut);
             r.state = parse(p[1]);
             r.fixed = given(p[1]);
+            /*? if <1.12 {*//*if (r.state == null || !r.known()) continue;*//*?}*/
             STATES.putIfAbsent(p[0], r.state);
             ROWS.computeIfAbsent(r.state.getBlock(), b -> new ArrayList<>()).add(r);
         }
@@ -43,6 +44,17 @@ final class OldBlocks {
         IBlockState state;
         String[] fixed;
 
+        //? if <1.12 {
+        /*// Whether this version had it already.
+        boolean known() {
+            for (String f : fixed) {
+                IProperty<?> p = property(state, f.substring(0, f.indexOf('=')));
+                if (p == null || !p.parseValue(f.substring(f.indexOf('=') + 1)).isPresent()) return false;
+            }
+            return true;
+        }
+        *///?}
+
         boolean fits(IBlockState s) {
             for (String f : fixed) {
                 IProperty<?> p = property(s, f.substring(0, f.indexOf('=')));
@@ -54,14 +66,20 @@ final class OldBlocks {
 
     static String name(World world, BlockPos pos, IBlockState state) {
         // The upper half of a tall plant does not know which one it is.
-        if (state.getBlock() == Blocks.DOUBLE_PLANT && state.getValue(BlockDoublePlant.HALF) == BlockDoublePlant.EnumBlockHalf.UPPER) {
+        if (state.getBlock() == Blocks.DOUBLE_PLANT && isUpper(state)) {
             IBlockState below = world.getBlockState(pos.down());
             if (below.getBlock() == Blocks.DOUBLE_PLANT) state = below;
         }
         return name(state);
     }
 
-    static String name(IBlockState state) {
+    private static boolean isUpper(IBlockState plant) {
+        /*? if >=1.8.8 {*/return plant.getValue(BlockDoublePlant.HALF) == BlockDoublePlant.EnumBlockHalf.UPPER;/*?}*/
+        /*? if =1.8 {*//*return plant.getProperties().get(BlockDoublePlant.HALF).toString().equals("upper");*//*?}*/
+        /*? if <1.8 {*//*return (plant.getBlock().getMetaFromState(plant) & 8) != 0;*//*?}*/
+    }
+
+    public static String name(IBlockState state) {
         String name = NAMES.get(state);
         if (name == null) NAMES.put(state, name = find(state));
         return name;
@@ -77,7 +95,7 @@ final class OldBlocks {
      * @param id with its state if it needs one: "minecraft:oak_log[axis=x]". What this version does not know of it is left out
      * @return null if this version does not have that block
      */
-    static IBlockState state(String id) {
+    public static IBlockState state(String id) {
         if (id.indexOf(':') < 0) id = "minecraft:" + id;
         int cut = id.indexOf('[');
         String name = cut < 0 ? id : id.substring(0, cut);
@@ -98,7 +116,7 @@ final class OldBlocks {
     private static IBlockState parse(String id) {
         int cut = id.indexOf('[');
         String name = cut < 0 ? id : id.substring(0, cut);
-        Block block = Block.REGISTRY.getObject(new ResourceLocation(name));
+        Block block = (Block) Block.REGISTRY.getObject(new ResourceLocation(name));
         if (block == Blocks.AIR && !name.equals("minecraft:air")) return null;
         IBlockState s = block.getDefaultState();
         for (String g : given(id)) s = with(s, g);
@@ -111,7 +129,7 @@ final class OldBlocks {
     }
 
     private static IProperty<?> property(IBlockState s, String name) {
-        return s.getBlock().getBlockState().getProperty(name);
+        return /*? if >=1.8 {*/s.getBlock().getBlockState().getProperty(name)/*?} else {*//*totelumarpinades.registries.old.States.property(s, name)*//*?}*/;
     }
 
     private static IBlockState with(IBlockState s, String given) {

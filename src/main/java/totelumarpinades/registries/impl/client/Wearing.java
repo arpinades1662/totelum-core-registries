@@ -1,10 +1,14 @@
 package totelumarpinades.registries.impl.client;
 
+//? if >=1.15 {
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+//?} else {
+/*import com.mojang.blaze3d.platform.GlStateManager;
+*///?}
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import totelumarpinades.registries.api.Entry;
@@ -73,6 +77,19 @@ public final class Wearing {
         ^///?}
         pose.popPose();
     }
+    *///?} elif <1.15 {
+    /*public static void draw(LivingEntity who, HumanoidModel<?> body) {
+        if (BY_ITEM.isEmpty() || body.young) return;
+        boolean slim = who instanceof AbstractClientPlayer && slim((AbstractClientPlayer) who);
+        GlStateManager.pushMatrix();
+        // As the model of the body does.
+        if (who.isVisuallySneaking()) GlStateManager.translatef(0, 0.2f, 0);
+        whole(who.getItemBySlot(EquipmentSlot.HEAD), body, slim);
+        whole(who.getItemBySlot(EquipmentSlot.CHEST), body, slim);
+        whole(who.getItemBySlot(EquipmentSlot.LEGS), body, slim);
+        whole(who.getItemBySlot(EquipmentSlot.FEET), body, slim);
+        GlStateManager.popMatrix();
+    }
     *///?} else {
     public static void draw(LivingEntity who, HumanoidModel<?> body, PoseStack pose, Sheets to, int light) {
         if (BY_ITEM.isEmpty() || body.young) return;
@@ -84,6 +101,7 @@ public final class Wearing {
     }
     //?}
 
+    //? if >=1.15 {
     private static void whole(ItemStack stack, HumanoidModel<?> body, boolean slim, PoseStack pose, Sheets to, int light) {
         WearMesh mesh = BY_ITEM.get(stack.getItem());
         if (mesh == null) return;
@@ -111,4 +129,41 @@ public final class Wearing {
         mesh.draw(new ItemImpl(stack), which, slim, to.layers(stack, stack.hasFoil(), pose, light, OverlayTexture.NO_OVERLAY, PIXEL, true));
         pose.popPose();
     }
+    //?} else {
+    /*private static void whole(ItemStack stack, HumanoidModel<?> body, boolean slim) {
+        WearMesh mesh = BY_ITEM.get(stack.getItem());
+        if (mesh == null) return;
+        part(mesh, stack, WearMesh.Part.HEAD, body.head, slim);
+        part(mesh, stack, WearMesh.Part.BODY, body.body, slim);
+        part(mesh, stack, WearMesh.Part.RIGHT_ARM, body.rightArm, slim);
+        part(mesh, stack, WearMesh.Part.LEFT_ARM, body.leftArm, slim);
+        part(mesh, stack, WearMesh.Part.RIGHT_LEG, body.rightLeg, slim);
+        part(mesh, stack, WearMesh.Part.LEFT_LEG, body.leftLeg, slim);
+    }
+
+    // The sleeve on the arm that the player sees of itself.
+    public static void arm(AbstractClientPlayer who, ModelPart arm, boolean right) {
+        if (who == null) return;
+        ItemStack stack = who.getItemBySlot(EquipmentSlot.CHEST);
+        WearMesh mesh = BY_ITEM.get(stack.getItem());
+        if (mesh == null) return;
+        part(mesh, stack, right ? WearMesh.Part.RIGHT_ARM : WearMesh.Part.LEFT_ARM, arm, slim(who));
+        // The other hand may come now.
+        Sheets.bind(who.getSkinTextureLocation());
+    }
+
+    private static void part(WearMesh mesh, ItemStack stack, WearMesh.Part which, ModelPart p, boolean slim) {
+        GlStateManager.pushMatrix();
+        // The part itself does not do it when it is hidden, as the arms of the armor stands.
+        GlStateManager.translatef(p.translateX + p.x * PIXEL, p.translateY + p.y * PIXEL, p.translateZ + p.z * PIXEL);
+        if (p.zRot != 0) GlStateManager.rotatef((float) Math.toDegrees(p.zRot), 0, 0, 1);
+        if (p.yRot != 0) GlStateManager.rotatef((float) Math.toDegrees(p.yRot), 0, 1, 0);
+        if (p.xRot != 0) GlStateManager.rotatef((float) Math.toDegrees(p.xRot), 1, 0, 0);
+        // The game has Y down and the front towards -Z: half a turn.
+        GlStateManager.scalef(PIXEL, -PIXEL, -PIXEL);
+        GlStateManager.enableRescaleNormal();
+        mesh.draw(new ItemImpl(stack), which, slim, new Sheets(stack, PIXEL, true));
+        GlStateManager.popMatrix();
+    }
+    *///?}
 }

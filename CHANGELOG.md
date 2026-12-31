@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- Every version of Minecraft from 1.7.10 to 26.4.1 that has an official Forge, NeoForge or Fabric, with the whole library: also creatures, meshes, screens and clothes. The Fabric jar works on Quilt.
+- The API is the same. A mod made for 1.3.0 works without changes.
+- Fixed on Quilt: the mod did not load, because it asked for a newer Fabric loader than the one Quilt says it has. In 26.4 and 26.4.1 it is still so, because Fabric API asks for it.
+- In 1.14 and 1.15, the commands of a mod that come by RCON always run in the thread of the world. Out of it, chests do not exist.
+- Fixed in 1.16.5: the clouds (`Client.puff`) were brighter than their color.
+- What each old version cannot do is in the README.
+
 ## 1.3.0
 
 - What any item of any mod is worth in a fight: armor, toughness, damage, speed, set and enchantments (`Gear`).

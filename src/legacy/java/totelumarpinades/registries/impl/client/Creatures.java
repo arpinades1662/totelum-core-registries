@@ -1,12 +1,17 @@
 package totelumarpinades.registries.impl.client;
 
 import net.minecraft.client.Minecraft;
+//? if <1.8 {
+/*import net.minecraft.client.renderer.entity.RenderManager;
+*///?}
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
+//? if >=1.11 {
 import net.minecraftforge.fml.common.registry.EntityEntry;
+//?}
 import totelumarpinades.registries.api.CreatureRef;
 import totelumarpinades.registries.api.Entry;
 import totelumarpinades.registries.api.client.CreatureDrawer;
@@ -26,7 +31,7 @@ public final class Creatures {
     }
 
     static void add(Entry<Object> type, CreatureDrawer drawer) {
-        type.whenReady(t -> DRAWERS.put(((EntityEntry) t).getEntityClass(), drawer));
+        type.whenReady(t -> DRAWERS.put(/*? if >=1.11 {*/((EntityEntry) t).getEntityClass()/*?} else {*//*(Class<?>) t*//*?}*/, drawer));
     }
 
     /** Null if there is nothing to draw it with. */
@@ -37,9 +42,9 @@ public final class Creatures {
     /** Before the game makes its renderers. */
     public static void register() {
         CreatureTypes.each((type, spec) -> RenderingRegistry.registerEntityRenderingHandler(type, m -> new DirectRenderer(m, spec)));
-        RenderingRegistry.registerEntityRenderingHandler(Beyond.class, Beyond.Painter::new);
+        /*? if >=1.8 {*/RenderingRegistry.registerEntityRenderingHandler(Beyond.class, Beyond.Painter::new);/*?} else {*//*Meshes.place();*//*?}*/
         ModCreature.seen = e -> {
-            Object r = Minecraft.getMinecraft().getRenderManager().getEntityRenderObject(e);
+            Object r = /*? if >=1.8 {*/Minecraft.getMinecraft().getRenderManager()/*?} else {*//*RenderManager.instance*//*?}*/.getEntityRenderObject(e);
             if (r instanceof DirectRenderer) ((DirectRenderer) r).expect(e);
         };
     }

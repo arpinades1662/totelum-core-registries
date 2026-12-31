@@ -1,3 +1,4 @@
+//? if >=1.15 {
 package totelumarpinades.registries.impl.client;
 
 import net.minecraft.resources.ResourceLocation;
@@ -47,6 +48,9 @@ final class Types {
     static RenderType shadow(ResourceLocation t) {
         //? if >=1.21.11 {
         /*return RenderTypes.entityShadow(t);
+        *///?} elif <1.16 {
+        /*// The game had not made its own yet: this one does not hide either, but it cuts what cannot be seen.
+        return RenderType.entityNoOutline(t);
         *///?} else {
         return RenderType.entityShadow(t);
         //?}
@@ -87,3 +91,4 @@ final class Types {
         //?}
     }
 }
+//?}

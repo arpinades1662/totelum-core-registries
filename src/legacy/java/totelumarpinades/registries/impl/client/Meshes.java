@@ -36,45 +36,90 @@ final class Meshes extends TileEntityItemStackRenderer {
     }
 
     static void bake(ModelBakeEvent e) {
+        //? if <1.12.2 {
+        /*Drawers.place();
+        *///?}
+        //? if >=1.9 {
         for (Item item : BY_ITEM.keySet()) {
             ModelResourceLocation name = new ModelResourceLocation(item.getRegistryName(), "inventory");
             IBakedModel model = e.getModelRegistry().getObject(name);
             if (model != null) e.getModelRegistry().putObject(name, new WithView(model));
         }
+        //?} else {
+        /*// Here also those without a mesh: the game does not know how the models of the later versions have to be held.
+        JsonModel.forget();
+        for (Object o : totelumarpinades.registries.impl.Registrar.registered(totelumarpinades.registries.api.RegistryIds.ITEM)) {
+            ResourceLocation id = ((Item) o).getRegistryName();
+            ModelResourceLocation name = new ModelResourceLocation(id, "inventory");
+            IBakedModel model = e.getModelRegistry().getObject(name);
+            JsonModel json = model == null ? null : JsonModel.of((Item) o);
+            if (json != null) e.getModelRegistry().putObject(name, new WithView(model, json));
+        }
+        JsonModel.forget();
+        *///?}
     }
 
     private static final class WithView extends BakedModelWrapper<IBakedModel> {
+        //? if >=1.9 {
         WithView(IBakedModel model) {
             super(model);
         }
+        //?} else {
+        /*private final JsonModel json;
+
+        WithView(IBakedModel model, JsonModel json) {
+            super(model);
+            this.json = json;
+        }
+        *///?}
 
         @Override
+        //? if >=1.9 {
         public Pair<? extends IBakedModel, Matrix4f> handlePerspective(ItemCameraTransforms.TransformType type) {
             view = view(type);
             return Pair.of(this, super.handlePerspective(type).getRight());
         }
+        //?} else {
+        /*protected Matrix4f matrix(ItemCameraTransforms.TransformType type) {
+            view = view(type);
+            return json.stands() ? Stands.matrix(json, type, isGui3d(), isBuiltInRenderer()) : super.matrix(type);
+        }
+        *///?}
     }
 
     private static ItemMesh.View view(ItemCameraTransforms.TransformType type) {
         switch (type) {
+            //? if >=1.9 {
             case FIRST_PERSON_RIGHT_HAND: return ItemMesh.View.FIRST_PERSON_RIGHT;
             case FIRST_PERSON_LEFT_HAND: return ItemMesh.View.FIRST_PERSON_LEFT;
             case THIRD_PERSON_RIGHT_HAND: return ItemMesh.View.THIRD_PERSON_RIGHT;
             case THIRD_PERSON_LEFT_HAND: return ItemMesh.View.THIRD_PERSON_LEFT;
+            //?} else {
+            /*case FIRST_PERSON: return ItemMesh.View.FIRST_PERSON_RIGHT;
+            case THIRD_PERSON: return ItemMesh.View.THIRD_PERSON_RIGHT;
+            *///?}
             case GUI: return ItemMesh.View.GUI;
+            //? if >=1.8.8 {
             case GROUND: return ItemMesh.View.GROUND;
             case FIXED: return ItemMesh.View.FIXED;
+            //?}
             case HEAD: return ItemMesh.View.HEAD;
+            /*? if =1.8 {*//*case NONE: return ItemMesh.View.FIXED;*//*?}*/
             default: return ItemMesh.View.OTHER;
         }
     }
 
     @Override
-    public void renderByItem(ItemStack stack, float partialTick) {
+    /*? if >=1.12 {*/public void renderByItem(ItemStack stack, float partialTick)/*?} else {*//*public void renderByItem(ItemStack stack)*//*?}*/ {
         ItemMesh mesh = BY_ITEM.get(stack.getItem());
         if (mesh == null) return;
-        boolean near = view.isFirstPerson() || view == ItemMesh.View.GUI;
-        mesh.draw(new ItemImpl(stack), view, new Sheets(stack.hasEffect(), near ? 0 : 1, false, false));
+        //? if =1.8 {
+        /*// It says nothing of those on the ground: they get here without their place.
+        if (view == null) Stands.ground(stack);
+        *///?}
+        boolean near = /*? if =1.8 {*//*view != null && *//*?}*/view.isFirstPerson() || view == ItemMesh.View.GUI;
+        mesh.draw(new ItemImpl(stack), /*? if =1.8 {*//*view == null ? ItemMesh.View.GROUND : *//*?}*/view, new Sheets(stack.hasEffect(), near ? 0 : 1, false, false));
+        /*? if =1.8 {*//*view = null;*//*?}*/
     }
 
     /** JPG images are read by {@link SmoothTexture}, with their smaller versions; the game reads the rest as they are. */

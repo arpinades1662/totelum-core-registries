@@ -23,6 +23,11 @@ abstract class ArmsMixin {
     private void totelumregistries$arms(HumanoidRenderState state, CallbackInfo c) {
         HeldHooks.place((HumanoidModel<?>) (Object) this, ((PosedArms) state).totelumregistries$arms());
     }
+    *///?} elif <1.15 {
+    /*@Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFFF)V", at = @At("TAIL"))
+    private void totelumregistries$arms(LivingEntity who, float swing, float amount, float age, float yaw, float pitch, float scale, CallbackInfo c) {
+        if (who instanceof Player) HeldHooks.place((HumanoidModel<?>) (Object) this, HeldHooks.arms(who));
+    }
     *///?} else {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void totelumregistries$arms(LivingEntity who, float swing, float amount, float age, float yaw, float pitch, CallbackInfo c) {

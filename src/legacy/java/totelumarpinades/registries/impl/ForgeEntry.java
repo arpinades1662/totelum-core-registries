@@ -1,9 +1,15 @@
 package totelumarpinades.registries.impl;
 
+//? if >=1.8 {
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+//?}
 import net.minecraft.item.Item;
+//? if >=1.12 {
 import net.minecraftforge.client.event.ModelRegistryEvent;
+//?}
+//? if >=1.8 {
 import net.minecraftforge.client.model.ModelLoader;
+//?}
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLConstructionEvent;
@@ -73,12 +79,14 @@ public final class ForgeEntry {
     }
 
     /** In 1.12.2 each item has to ask for its model; from 1.13 the game does it. */
-    @Mod.EventBusSubscriber(modid = Totelum.ID, value = Side.CLIENT)
+    /*? if >=1.12 {*/@Mod.EventBusSubscriber(modid = Totelum.ID, value = Side.CLIENT)/*?}*/
     public static final class Client {
-        @SubscribeEvent
-        public static void models(ModelRegistryEvent e) {
+        /*? if >=1.12 {*/@SubscribeEvent/*?}*/
+        public static void models(/*? if >=1.12 {*/ModelRegistryEvent e/*?}*/) {
+            //? if >=1.8 {
             Registrar.registered(RegistryIds.ITEM).forEach(o -> ModelLoader.setCustomModelResourceLocation((Item) o, 0,
                     new ModelResourceLocation(((Item) o).getRegistryName(), "inventory")));
+            //?}
             Creatures.register();
         }
     }

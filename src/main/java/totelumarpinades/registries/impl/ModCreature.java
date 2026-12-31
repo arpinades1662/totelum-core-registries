@@ -15,7 +15,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
+//? if >=1.16 {
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+//?}
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.control.LookControl;
@@ -38,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-//? if fabric {
+//? if fabric && >=1.16 {
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 //?}
 //? if >=1.21.2 {
@@ -125,22 +127,44 @@ public final class ModCreature extends Mob {
         //?} elif <1.19.4 {
         /*maxUpStep = SPECS.get(type).step();
         *///?}
+        //? if <1.14 {
+        /*refreshDimensions();
+        *///?}
     }
 
     static EntityType<ModCreature> create(CreatureSpec s) {
-        EntityType.Builder<ModCreature> b = EntityType.Builder.<ModCreature>of(ModCreature::new, s.medium() == CreatureSpec.Medium.WATER ? MobCategory.WATER_CREATURE : MobCategory.CREATURE)
-                .sized(s.width(), s.height()).clientTrackingRange((s.tracking() + 15) / 16).updateInterval(2);
+        MobCategory kind = s.medium() == CreatureSpec.Medium.WATER ? MobCategory.WATER_CREATURE : MobCategory.CREATURE;
+        //? if >=1.16 || (forge && >=1.14) {
+        EntityType.Builder<ModCreature> b = EntityType.Builder.<ModCreature>of(ModCreature::new, kind).sized(s.width(), s.height());
+        //?}
+        //? if >=1.16 {
+        b.clientTrackingRange((s.tracking() + 15) / 16).updateInterval(2);
+        //?} elif forge && >=1.14 {
+        /*b.setTrackingRange((s.tracking() + 15) / 16).setUpdateInterval(2);
+        *///?}
         //? if >=1.20.5 {
         /*b.eyeHeight(s.eyeHeight());
         *///?}
         //? if >=1.21.2 {
         /*EntityType<ModCreature> type = b.build(ResourceKey.create(Registries.ENTITY_TYPE, Ids.of(s.id())));
-        *///?} else {
+        *///?} elif forge && <1.14 {
+        /*// It has to say what it is going to be made of, and only then does it have a name.
+        EntityType<?>[] mine = new EntityType<?>[1];
+        @SuppressWarnings("unchecked")
+        EntityType<ModCreature> type = EntityType.Builder.create(ModCreature.class, w -> new ModCreature((EntityType<ModCreature>) mine[0], w)).tracker(s.tracking(), 2, true).build("minecraft:pig");
+        mine[0] = type;
+        *///?} elif >=1.16 || forge {
         // The name only looks for how the saves of old versions were, and complains if there is nothing.
         EntityType<ModCreature> type = b.build("minecraft:pig");
-        //?}
+        //?} elif <1.14.4 || (>=1.15 && <1.15.2) {
+        /*EntityType<ModCreature> type = net.fabricmc.fabric.api.entity.FabricEntityTypeBuilder.<ModCreature>create(kind, (EntityType.EntityFactory<ModCreature>) ModCreature::new)
+                .size(EntityDimensions.scalable(s.width(), s.height())).trackable(s.tracking(), 2).build();
+        *///?} else {
+        /*EntityType<ModCreature> type = net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder.<ModCreature>create(kind, ModCreature::new)
+                .dimensions(EntityDimensions.scalable(s.width(), s.height())).trackable(s.tracking(), 2).build();
+        *///?}
         SPECS.put(type, s);
-        //? if fabric {
+        //? if fabric && >=1.16 {
         FabricDefaultAttributeRegistry.register(type, attributes(s));
         //?}
         return type;
@@ -151,16 +175,19 @@ public final class ModCreature extends Mob {
         SPECS.forEach((type, s) -> out.accept((EntityType<ModCreature>) type, s));
     }
 
+    //? if >=1.16 {
     /** Forge and NeoForge ask for the attributes of every creature at once. */
     @SuppressWarnings("unchecked")
     static void attributes(BiConsumer<EntityType<? extends LivingEntity>, AttributeSupplier> out) {
         SPECS.forEach((type, s) -> out.accept((EntityType<? extends LivingEntity>) type, attributes(s).build()));
     }
+    //?}
 
     public static CreatureSpec spec(EntityType<?> type) {
         return SPECS.get(type);
     }
 
+    //? if >=1.16 {
     static AttributeSupplier.Builder attributes(CreatureSpec s) {
         AttributeSupplier.Builder b = Mob.createMobAttributes().add(Attributes.MAX_HEALTH, s.health()).add(Attributes.ATTACK_DAMAGE, s.damage()).add(Attributes.ARMOR, s.armor())
                 .add(Attributes.KNOCKBACK_RESISTANCE, s.steadiness()).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.FOLLOW_RANGE, 48);
@@ -169,6 +196,21 @@ public final class ModCreature extends Mob {
         *///?}
         return b;
     }
+    //?} else {
+    /*// Each one asks for its own as it is born.
+    @Override
+    protected void registerAttributes() {
+        super.registerAttributes();
+        CreatureSpec s = SPECS.get(getType());
+        getAttributes().registerAttribute(Attributes.ATTACK_DAMAGE);
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(s.health());
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(s.damage());
+        getAttribute(Attributes.ARMOR).setBaseValue(s.armor());
+        getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(s.steadiness());
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.25);
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(48);
+    }
+    *///?}
 
     public CreatureSpec spec() {
         return SPECS.get(getType());
@@ -196,6 +238,61 @@ public final class ModCreature extends Mob {
     }
     *///?}
 
+    //? if <1.16 {
+    /*public boolean isDeadOrDying() {
+        return getHealth() <= 0;
+    }
+
+    private void setOnGround(boolean on) {
+        onGround = on;
+    }
+    *///?}
+    //? if <1.14 {
+    /*private void refreshDimensions() {
+        CreatureSpec s = spec();
+        setSize(s.width() * size(), s.height() * (isDeadOrDying() ? size() * 0.45f : size()));
+    }
+
+    @Override
+    public float getEyeHeight() {
+        CreatureSpec s = spec();
+        return s == null ? height * 0.85f : s.eyeHeight() * height / s.height();
+    }
+
+    private float getBbWidth() {
+        return width;
+    }
+
+    private float getBbHeight() {
+        return height;
+    }
+
+    private Vec3 getDeltaMovement() {
+        return Before14.motion(this);
+    }
+
+    private void setDeltaMovement(Vec3 v) {
+        Before14.motion(this, v);
+    }
+
+    private void move(MoverType how, Vec3 v) {
+        move(how, v.x, v.y, v.z);
+    }
+    *///?}
+    //? if <1.15 {
+    /*private double getX() {
+        return x;
+    }
+
+    private double getY() {
+        return y;
+    }
+
+    private double getZ() {
+        return z;
+    }
+    *///?}
+
     private void vanish() {
         //? if >=1.17 {
         remove(RemovalReason.KILLED);
@@ -208,8 +305,13 @@ public final class ModCreature extends Mob {
     private void walk() {
         //? if >=1.19.4 {
         calculateEntityAnimation(false);
-        //?} else {
+        //?} elif >=1.16 {
         /*calculateEntityAnimation(this, false);
+        *///?} else {
+        /*double dx = getX() - xo, dz = getZ() - zo;
+        animationSpeedOld = animationSpeed;
+        animationSpeed += (Math.min(1, (float) Math.sqrt(dx * dx + dz * dz) * 4) - animationSpeed) * 0.4f;
+        animationPosition += animationSpeed;
         *///?}
     }
 
@@ -255,6 +357,7 @@ public final class ModCreature extends Mob {
         if (SIZE.equals(key)) refreshDimensions();
     }
 
+    //? if >=1.14 {
     /** Lying dead it is lower. */
     private EntityDimensions measures() {
         return getType().getDimensions().scale(size(), isDeadOrDying() ? size() * 0.45f : size());
@@ -276,6 +379,7 @@ public final class ModCreature extends Mob {
         CreatureSpec s = SPECS.get(getType());
         return s == null ? d.height * 0.85f : s.eyeHeight() * d.height / s.height();
     }
+    //?}
     //?}
 
     //? if >=1.21.6 {
@@ -458,7 +562,7 @@ public final class ModCreature extends Mob {
             y = isDeadOrDying() ? Math.max(y - 0.004, -0.04) : climb / 20;
         } else if (wet) {
             // Land animals float with the back out of the water.
-            double deep = getFluidHeight(net.minecraft.tags.FluidTags.WATER) / Math.max(0.1, getBbHeight());
+            double deep = /*? if >=1.16 {*/getFluidHeight(net.minecraft.tags.FluidTags.WATER)/*?} else {*//*getWaterHeight()*//*?}*/ / Math.max(0.1, getBbHeight());
             y = y * 0.75 + (deep > 0.62 ? 0.045 : deep > 0.5 ? 0.008 : -0.012);
         } else {
             y = (y - 0.08) * 0.98;
@@ -563,7 +667,7 @@ public final class ModCreature extends Mob {
     double[] path(double x, double y, double z, float range) {
         if (!new WorldImpl(level()).isLoaded(x, z)) return null;
         getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(range);
-        Path p = getNavigation().createPath(new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)), 1);
+        Path p = getNavigation().createPath(new BlockPos((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))/*? if >=1.14.4 {*/, 1/*?}*/);
         if (p == null || p.getNodeCount() == 0) return null;
         double[] way = new double[p.getNodeCount() * 3];
         double half = Math.floor(getBbWidth() + 1) / 2;
@@ -641,8 +745,19 @@ public final class ModCreature extends Mob {
         if (!level().isClientSide() && deathTime >= mind().lies() && !isRemoved()) vanish();
     }
 
+    //? if <1.16 {
+    /*@Override
+    protected boolean mobInteract(Player player, InteractionHand hand) {
+        return touched(player, hand) != InteractionResult.PASS;
+    }
+    *///?} else {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        return touched(player, hand);
+    }
+    //?}
+
+    private InteractionResult touched(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         PlayerImpl p = new PlayerImpl(player);
         if (level().isClientSide()) return spec().takes().test(p.mainHand().id()) ? InteractionResult.CONSUME : InteractionResult.PASS;
@@ -677,7 +792,7 @@ public final class ModCreature extends Mob {
         return false;
     }
 
-    //? if <1.21.9 {
+    //? if >=1.15 && <1.21.9 {
     @Override
     protected boolean shouldDespawnInPeaceful() {
         return false;
@@ -749,7 +864,7 @@ public final class ModCreature extends Mob {
     public boolean canBeCollidedWith(Entity other) {
         return false;
     }
-    *///?} else {
+    *///?} elif >=1.16.2 {
     @Override
     public boolean canBeCollidedWith() {
         return false;

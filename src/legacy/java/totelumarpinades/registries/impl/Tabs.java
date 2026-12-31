@@ -20,10 +20,17 @@ final class Tabs {
         if (TABS.containsKey(spec.id())) throw new IllegalStateException("Tab " + spec.id() + " already exists");
         TABS.put(spec.id(), new CreativeTabs(spec.modId() + "." + spec.name()) {
             @Override
+            //? if >=1.11 {
             public ItemStack createIcon() {
                 Object item = spec.iconItem();
                 return item instanceof Block ? new ItemStack((Block) item) : new ItemStack(item == null ? Items.APPLE : (Item) item);
             }
+            //?} else {
+            /*public Item createIcon() {
+                Object item = spec.iconItem();
+                return item instanceof Block ? Item.getItemFromBlock((Block) item) : item == null ? Items.APPLE : (Item) item;
+            }
+            *///?}
         });
     }
 

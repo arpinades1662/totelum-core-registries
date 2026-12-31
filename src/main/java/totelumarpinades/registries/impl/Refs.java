@@ -10,6 +10,6 @@ final class Refs {
     }
 
     static BlockRef block(Level level, BlockPos pos, BlockState state) {
-        return new BlockRef(Ids.of(level.dimension()), pos.getX(), pos.getY(), pos.getZ(), Ids.ofBlock(state.getBlock()));
+        return new BlockRef(WorldImpl.dimension(level), pos.getX(), pos.getY(), pos.getZ(), Ids.ofBlock(state.getBlock()));
     }
 }

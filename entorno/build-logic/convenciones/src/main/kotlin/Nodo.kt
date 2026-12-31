@@ -25,12 +25,15 @@ class Nodo(project: Project) {
 
     /** Forge usa nombres SRG en ejecución hasta 1.20.4; después usa los de Mojang. */
     val forgeSrg = esForge && menorQue("1.20.5")
-    val conMixins = !esLegacy && project.rootDir.resolve("src/main/resources/$id.mixins.json").isFile
+    /** Forge no trae Mixin hasta la 1.15.2. Ahí el mod usa, si lo necesita, un coremod: META-INF/coremods.json y sus .js. */
+    val sinMixin = esForge && menorQue("1.15.2")
+    val conMixins = !sinMixin && project.rootDir.resolve("src/main/resources/$id.mixins.json").isFile
     val conRefmap = conMixins && ((esFabric && ofuscado) || forgeSrg)
 
     val java = version.getValue("java").toInt()
     val bytecode = version["java.bytecode"]?.toInt() ?: java
-    val compatibles = version.lista("compatibles").sortedWith(OrdenMc)
+    val compatibles = (if (mod["versiones"] == "completas") version.lista("compatibles.completas") else emptyList())
+        .ifEmpty { version.lista("compatibles") }.sortedWith(OrdenMc)
 
     /** Otros mods del taller que usa este, como id:version. Se cogen de .tools/maven-local. */
     val dependencias = mod.lista("dependencias").map { "totelum:${it.substringBefore(':')}-$mc-$cargador:${it.substringAfter(':')}" }
@@ -57,10 +60,11 @@ class Nodo(project: Project) {
         // Forge 1.20.6 usa Java 21 con Mixin 0.8.5, que no conoce ese nivel.
         "java_mixin" to if (esForge && mc == "1.20.6") "JAVA_17" else "JAVA_${minOf(bytecode, 21)}",
         "java_minimo" to bytecode.toString(),
-        "fabric_loader" to version["fabric.loader"].orEmpty(),
+        // El mínimo, no el de compilar: Quilt Loader se presenta como fabricloader 0.19.5.
+            "fabric_loader" to (version["fabric.loader.minimo"] ?: "0.19.5"),
         "fabric_api" to version["fabric.api"].orEmpty(),
-        // Fabric API se llamaba "fabric" hasta 1.17.
-        "fabric_api_id" to if (menorQue("1.18")) "fabric" else "fabric-api",
+        // Fabric API se llamó "fabric" hasta la 0.58: es lo último que hay para la 1.18, la 1.18.1, la 1.19 y la 1.19.1.
+        "fabric_api_id" to if (menorQue("1.18.2") || mc == "1.19" || mc == "1.19.1") "fabric" else "fabric-api",
         "neoforge" to version["neoforge"].orEmpty(),
     )
 }

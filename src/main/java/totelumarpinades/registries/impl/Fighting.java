@@ -16,7 +16,9 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+//? if >=1.16 {
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
+//?}
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
@@ -152,9 +154,21 @@ final class Fighting {
         //? if >=1.20.5 {
         /*stack.forEachModifier(at, (what, m) -> each.accept(what.value(), m));
         *///?} else {
+        //? if >=1.16 {
         stack.getAttributeModifiers(at).forEach(each::accept);
+        //?} else {
+        /*stack.getAttributeModifiers(at).forEach((name, m) -> {
+            for (Attribute a : KNOWN) if (a.getName().equals(name)) each.accept(a, m);
+        });
+        *///?}
         //?}
     }
+
+    //? if <1.16 {
+    /*// The items only say the names of what they change.
+    private static final Attribute[] KNOWN = {Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE, Attributes.MOVEMENT_SPEED, Attributes.ARMOR,
+            Attributes.ARMOR_TOUGHNESS, Attributes.FOLLOW_RANGE, Attributes.KNOCKBACK_RESISTANCE, Attributes.ATTACK_SPEED};
+    *///?}
 
     static double bare(LivingEntity e, EntityRef.Attribute a) {
         AttributeInstance i = e.getAttribute(attribute(a));
@@ -348,14 +362,22 @@ final class Fighting {
         if (held.getItem() instanceof BowItem) return EntityRef.Arms.BOW;
         if (held.getItem() instanceof CrossbowItem) return EntityRef.Arms.CROSSBOW;
         if (held.getItem() instanceof TridentItem) return EntityRef.Arms.TRIDENT;
-        if (e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof AbstractPiglin || e instanceof AbstractIllager) return EntityRef.Arms.MELEE;
+        if (e instanceof Zombie || e instanceof AbstractSkeleton || piglin(e) || e instanceof AbstractIllager) return EntityRef.Arms.MELEE;
         // Those of other mods: whoever comes with a weapon in its hand knows how to use it.
         return !held.isEmpty() && gear(held).kind == Gear.Kind.MELEE ? EntityRef.Arms.MELEE : EntityRef.Arms.NONE;
     }
 
+    private static boolean piglin(LivingEntity e) {
+        //? if >=1.16 {
+        return e instanceof AbstractPiglin;
+        //?} else {
+        /*return false;
+        *///?}
+    }
+
     static boolean showsArmor(LivingEntity e) {
         if (e instanceof AbstractIllager) return false;
-        if (e instanceof Zombie || e instanceof AbstractSkeleton || e instanceof AbstractPiglin) return true;
+        if (e instanceof Zombie || e instanceof AbstractSkeleton || piglin(e)) return true;
         for (EquipmentSlot s : WORN) if (!e.getItemBySlot(s).isEmpty()) return true;
         return false;
     }
@@ -382,6 +404,8 @@ final class Fighting {
         EntityType<?> t = (EntityType<?>) Ids.find("minecraft:entity_type", type);
         //? if >=1.20.5 {
         /*if (t == null || !level.noCollision(t.getSpawnAABB(x, y, z))) return null;
+        *///?} elif <1.14 {
+        /*if (t == null) return null;
         *///?} else {
         if (t == null || !level.noCollision(t.getAABB(x, y, z))) return null;
         //?}
@@ -396,23 +420,41 @@ final class Fighting {
         *///?} else {
         e.moveTo(x, y, z, yaw, 0);
         //?}
+        //? if <1.14 {
+        /*// Until it is there, nobody knows how big it is.
+        if (!level.noCollision(e, e.getBoundingBox())) return null;
+        *///?}
         if (e instanceof Mob) {
             Mob m = (Mob) e;
+            //? if >=1.16
             if (m instanceof AbstractPiglin) ((AbstractPiglin) m).setImmuneToZombification(true);
             m.setYHeadRot(yaw);
             finish(m, level);
         }
-        if (gone(e) || !level.tryAddFreshEntityWithPassengers(e)) return null;
+        if (gone(e) || !enter(e, level)) return null;
         return entered(e) ? new EntityImpl(e) : null;
+    }
+
+    /** With all those that ride it. */
+    private static boolean enter(Entity e, ServerLevel level) {
+        //? if >=1.16.2 {
+        return level.tryAddFreshEntityWithPassengers(e);
+        //?} else {
+        /*if (level.getEntity(e.getUUID()) != null || !level.addFreshEntity(e)) return false;
+        for (Entity rider : e.getPassengers()) enter(rider, level);
+        return true;
+        *///?}
     }
 
     /** The gear and the rest of what the game gives to those that appear, with what other mods have to say about it. */
     private static void finish(Mob m, ServerLevel level) {
-        net.minecraft.world.DifficultyInstance here = level.getCurrentDifficultyAt(m.blockPosition());
+        net.minecraft.world.DifficultyInstance here = level.getCurrentDifficultyAt(/*? if >=1.16 {*/m.blockPosition()/*?} else {*//*new BlockPos(m)*//*?}*/);
         //? if neoforge && >=1.21.2 {
         /*net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(m, level, here, EntitySpawnReason.EVENT, null);
-        *///?} elif neoforge && >=1.20.5 {
+        *///?} elif neoforge && >=1.20.6 {
         /*net.neoforged.neoforge.event.EventHooks.finalizeMobSpawn(m, level, here, MobSpawnType.EVENT, null);
+        *///?} elif neoforge && >=1.20.5 {
+        /*net.neoforged.neoforge.event.EventHooks.onFinalizeSpawn(m, level, here, MobSpawnType.EVENT, null);
         *///?} elif neoforge {
         /*net.neoforged.neoforge.event.EventHooks.onFinalizeSpawn(m, level, here, MobSpawnType.EVENT, null, null);
         *///?} elif forge && >=1.21.2 {
@@ -458,28 +500,151 @@ final class Fighting {
 
     static List<EntityRef> spawnNaturally(ServerLevel level, BlockPos at) {
         List<EntityRef> born = new ArrayList<>();
-        LevelChunk chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
+        LevelChunk chunk = WorldImpl.chunk(level, at.getX() >> 4, at.getZ() >> 4);
         //? if >=1.17 {
         if (chunk == null || level.isOutsideBuildHeight(at) || !level.isPositionEntityTicking(at)) return born;
         //?} else {
-        /*if (chunk == null || net.minecraft.world.level.Level.isOutsideBuildHeight(at) || !level.getChunkSource().isEntityTickingChunk(new net.minecraft.world.level.ChunkPos(at))) return born;
+        /*if (chunk == null || net.minecraft.world.level.Level.isOutsideBuildHeight(at) || !ticks(level, at)) return born;
         *///?}
         //? if >=26.3 {
         /*NaturalSpawner.spawnCategoryForPosition(MobCategory.MONSTER, level, chunk, at, (type, world, where, c) -> true, (mob, c) -> born.add(new EntityImpl(mob)));
         *///?} else {
+        //? if >=1.16 {
         NaturalSpawner.spawnCategoryForPosition(MobCategory.MONSTER, level, chunk, at, (type, where, c) -> true, (mob, c) -> born.add(new EntityImpl(mob)));
+        //?} else {
+        /*if (!level.getBlockState(at).isRedstoneConductor(level, at)) for (int pack = 0; pack < 3; pack++) pack(level, chunk, at, born);
+        *///?}
         //?}
         return born;
     }
 
+    //? if <1.17 && >=1.14 {
+    /*private static boolean ticks(ServerLevel level, BlockPos at) {
+        //? if >=1.14.1 {
+        return level.getChunkSource().isEntityTickingChunk(new net.minecraft.world.level.ChunkPos(at));
+        //?} else {
+        /^// It only told it of those that were already there: a mark to ask with.
+        Entity mark = new net.minecraft.world.entity.item.ItemEntity(level, at.getX(), at.getY(), at.getZ());
+        return level.getChunkSource().isEntityTickingChunk(mark);
+        ^///?}
+    }
+    *///?}
+    //? if <1.14 {
+    /*private static boolean ticks(ServerLevel level, BlockPos at) {
+        net.minecraft.server.management.PlayerChunkMapEntry c = level.getPlayerChunkMap().getEntry(at.getX() >> 4, at.getZ() >> 4);
+        return c != null && c.isSentToPlayers();
+    }
+
+    // One of the three packs that the game tries around a place, without its limit.
+    private static void pack(ServerLevel level, LevelChunk chunk, BlockPos at, List<EntityRef> born) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        java.util.Random random = level.random;
+        net.minecraft.world.level.biome.Biome.SpawnerData kind = null;
+        net.minecraft.world.entity.SpawnGroupData shared = null;
+        int x = at.getX(), y = at.getY(), z = at.getZ(), most = (int) Math.ceil(Math.random() * 4);
+        for (int i = 0; i < most; i++) {
+            x += random.nextInt(6) - random.nextInt(6);
+            z += random.nextInt(6) - random.nextInt(6);
+            p.set(x, y, z);
+            double cx = x + 0.5, cz = z + 0.5;
+            net.minecraft.world.entity.player.Player near = level.getNearestPlayer(cx, y, cz, -1, e -> !((net.minecraft.world.entity.player.Player) e).isSpectator());
+            if (near == null) continue;
+            double far = near.distanceToSqr(cx, y, cz);
+            BlockPos start = level.getSharedSpawnPos();
+            double sx = start.getX() - cx, sy = start.getY() - y, sz = start.getZ() - cz;
+            if (far <= 576 || sx * sx + sy * sy + sz * sz < 576) continue;
+            if ((x >> 4 != at.getX() >> 4 || z >> 4 != at.getZ() >> 4) && !ticks(level, p)) continue;
+            if (kind == null) {
+                kind = level.getSpawnListEntryForTypeAt(MobCategory.MONSTER, p);
+                if (kind == null) return;
+                most = kind.minCount + random.nextInt(1 + kind.maxCount - kind.minCount);
+            }
+            if (!level.canCreatureTypeSpawnHere(MobCategory.MONSTER, kind, p)) continue;
+            net.minecraft.world.entity.SpawnPlacements.Type place = net.minecraft.world.entity.SpawnPlacements.getPlacementType(kind.type);
+            if (place == null || !NaturalSpawner.isSpawnPositionOk(place, level, p, kind.type)) continue;
+            Mob m = kind.type.create(level);
+            if (m == null) return;
+            m.moveTo(cx, y, cz, random.nextFloat() * 360, 0);
+            if (far > 16384 && m.canDespawn()) continue;
+            net.minecraftforge.eventbus.api.Event.Result said = net.minecraftforge.event.ForgeEventFactory.canEntitySpawn(m, level, cx, y, cz, null);
+            if (said == net.minecraftforge.eventbus.api.Event.Result.DENY) continue;
+            if (said == net.minecraftforge.eventbus.api.Event.Result.DEFAULT && (!m.canSpawn(level, false) || !m.checkSpawnObstruction(level))) continue;
+            if (!net.minecraftforge.event.ForgeEventFactory.doSpecialSpawn(m, level, (float) cx, y, (float) cz, null))
+                shared = m.onInitialSpawn(level.getCurrentDifficultyAt(new BlockPos(m)), shared, null);
+            if (!m.checkSpawnObstruction(level)) continue;
+            if (level.addEntity(m)) born.add(new EntityImpl(m));
+            if (born.size() >= m.getMaxSpawnClusterSize()) return;
+        }
+    }
+    *///?}
+    //? if <1.16 && >=1.14 {
+    /*// One of the three packs that the game tries around a place. It did it all by itself, without saying whom it brought.
+    private static void pack(ServerLevel level, LevelChunk chunk, BlockPos at, List<EntityRef> born) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        java.util.Random random = level.random;
+        net.minecraft.world.level.biome.Biome.SpawnerData kind = null;
+        net.minecraft.world.entity.SpawnGroupData shared = null;
+        int x = at.getX(), y = at.getY(), z = at.getZ(), most = (int) Math.ceil(Math.random() * 4), brought = 0;
+        for (int i = 0; i < most; i++) {
+            x += random.nextInt(6) - random.nextInt(6);
+            z += random.nextInt(6) - random.nextInt(6);
+            p.set(x, y, z);
+            double cx = x + 0.5, cz = z + 0.5;
+            net.minecraft.world.entity.player.Player near = level.getNearestPlayerIgnoreY(cx, cz, -1);
+            if (near == null) continue;
+            double far = near.distanceToSqr(cx, y, cz);
+            if (far <= 576 || level.getSharedSpawnPos().closerThan(new net.minecraft.world.phys.Vec3(cx, y, cz), 24)) continue;
+            net.minecraft.world.level.ChunkPos there = new net.minecraft.world.level.ChunkPos(p);
+            if (!there.equals(chunk.getPos()) && !ticks(level, p)) continue;
+            List<net.minecraft.world.level.biome.Biome.SpawnerData> all = level.getChunkSource().getGenerator().getMobsAt(MobCategory.MONSTER, p);
+            if (kind == null) {
+                if (all.isEmpty()) return;
+                kind = net.minecraft.util.WeighedRandom.getRandomItem(random, all);
+                most = kind.minCount + random.nextInt(1 + kind.maxCount - kind.minCount);
+            }
+            EntityType<?> type = kind.type;
+            if (type.getCategory() == MobCategory.MISC || !type.canSummon() || !all.contains(kind)) continue;
+            //? if >=1.14.4
+            if (!type.canSpawnFarFromPlayer() && far > 16384) continue;
+            net.minecraft.world.entity.SpawnPlacements.Type place = net.minecraft.world.entity.SpawnPlacements.getPlacementType(type);
+            if (place == null || !NaturalSpawner.isSpawnPositionOk(place, level, p, type)) continue;
+            //? if >=1.14.3
+            if (!net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.NATURAL, p, random)) continue;
+            if (!level.noCollision(type.getAABB(cx, y, cz))) continue;
+            Entity e = type.create(level);
+            if (!(e instanceof Mob)) return;
+            Mob m = (Mob) e;
+            m.moveTo(cx, y, cz, random.nextFloat() * 360, 0);
+            if (far > 16384 && m.removeWhenFarAway(far)) continue;
+            //? if forge {
+            /^int said = net.minecraftforge.common.ForgeHooks.canEntitySpawn(m, level, cx, y, cz, null, MobSpawnType.NATURAL);
+            if (said == -1 || said == 0 && (!m.checkSpawnRules(level, MobSpawnType.NATURAL) || !m.checkSpawnObstruction(level))) continue;
+            if (!net.minecraftforge.event.ForgeEventFactory.doSpecialSpawn(m, level, (float) cx, y, (float) cz, null, MobSpawnType.NATURAL))
+            ^///?} else {
+            if (!m.checkSpawnRules(level, MobSpawnType.NATURAL) || !m.checkSpawnObstruction(level)) continue;
+            //?}
+            shared = m.finalizeSpawn(level, level.getCurrentDifficultyAt(new BlockPos(m)), MobSpawnType.NATURAL, shared, null);
+            brought++;
+            if (level.addFreshEntity(m)) born.add(new EntityImpl(m));
+            if (born.size() >= m.getMaxSpawnClusterSize() || m.isMaxGroupSizeReached(brought)) return;
+        }
+    }
+    *///?}
+
     static int monsters(ServerLevel level) {
+        //? if >=1.16 {
         NaturalSpawner.SpawnState s = level.getChunkSource().getLastSpawnState();
         return s == null ? 0 : s.getMobCategoryCounts().getInt(MobCategory.MONSTER);
+        //?} else {
+        /*return level.getMobCategoryCounts().getInt(MobCategory.MONSTER);
+        *///?}
     }
 
     static int monsterLimit(ServerLevel level) {
+        //? if >=1.16 {
         NaturalSpawner.SpawnState s = level.getChunkSource().getLastSpawnState();
         if (s == null) return 0;
+        //?}
         //? if >=1.17 {
         int chunks = s.getSpawnableChunkCount();
         //?} else {

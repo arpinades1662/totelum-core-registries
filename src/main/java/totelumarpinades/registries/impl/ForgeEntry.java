@@ -3,9 +3,18 @@
 
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+//? if >=1.16 {
 import net.minecraftforge.event.RegisterCommandsEvent;
+//?} else {
+/^import net.minecraftforge.fml.event.server.FMLServerStartingEvent;
+^///?}
 import net.minecraftforge.event.TickEvent;
+//? if >=1.16.5 {
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+//?} elif >=1.16 {
+/^import net.minecraftforge.fml.DeferredWorkQueue;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+^///?}
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -72,7 +81,11 @@ public final class ForgeEntry {
         //?} else {
         /^mod.register(new Registrar.Listener());
         ^///?}
+        //? if >=1.16.5 {
         mod.addListener((EntityAttributeCreationEvent e) -> ModCreature.attributes(e::put));
+        //?} elif >=1.16 {
+        /^mod.addListener((FMLCommonSetupEvent e) -> DeferredWorkQueue.runLater(() -> ModCreature.attributes(net.minecraft.world.entity.ai.attributes.DefaultAttributes::put)));
+        ^///?}
         //? if >=1.19.3 && <1.20 {
         /^mod.addListener(Tabs::onTabs);
         ^///?}
@@ -95,7 +108,11 @@ public final class ForgeEntry {
         ^///?}
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> Hooks.join((Player) e.getEntity()));
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Hooks.leave((Player) e.getEntity()));
+        //? if >=1.16 {
         game.addListener((RegisterCommandsEvent e) -> ServerCommands.register(e.getDispatcher()));
+        //?} else {
+        /^game.addListener((FMLServerStartingEvent e) -> ServerCommands.register(e.getCommandDispatcher()));
+        ^///?}
         game.addListener((BlockEvent.BreakEvent e) -> {
             //? if >=1.19 {
             Level level = (Level) e.getLevel();

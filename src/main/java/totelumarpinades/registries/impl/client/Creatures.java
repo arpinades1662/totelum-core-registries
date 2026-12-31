@@ -36,7 +36,10 @@ public final class Creatures {
     public interface Out {
         //? if >=1.17 {
         void add(EntityType<ModCreature> type, EntityRendererProvider<ModCreature> renderer);
-        //?} else {
+        //?} elif <1.15 {
+        /*// It goes by the class, so there is only one for all of them.
+        void add(Function<EntityRenderDispatcher, EntityRenderer<ModCreature>> renderer);
+        *///?} else {
         /*void add(EntityType<ModCreature> type, Function<EntityRenderDispatcher, EntityRenderer<ModCreature>> renderer);
         *///?}
     }
@@ -63,6 +66,8 @@ public final class Creatures {
     public static void register(Out out) {
         //? if >=1.21.9 {
         /*ModCreature.each((type, spec) -> out.add(type, c -> new QueuedRenderer(c, spec)));
+        *///?} elif <1.15 {
+        /*out.add(DirectRenderer::new);
         *///?} else {
         ModCreature.each((type, spec) -> out.add(type, c -> new DirectRenderer(c, spec)));
         //?}
@@ -131,7 +136,7 @@ public final class Creatures {
         int deep = 0;
         if (!e.isInWater()) return sky;
         Level w = WorldImpl.of(e);
-        BlockPos.MutableBlockPos p = at.mutable();
+        BlockPos.MutableBlockPos p = /*? if >=1.16 {*/at.mutable()/*?} else {*//*new BlockPos.MutableBlockPos(at)*//*?}*/;
         while (deep < 60 && w.getFluidState(p).is(FluidTags.WATER)) {
             p.move(Direction.UP);
             deep++;

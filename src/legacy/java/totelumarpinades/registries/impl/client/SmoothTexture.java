@@ -112,7 +112,9 @@ final class SmoothTexture extends AbstractTexture implements Album.Image {
     public void loadTexture(IResourceManager all) {
     }
 
+    //? if >=1.8 {
     @Override
     public void setBlurMipmapDirect(boolean blur, boolean mipmap) {
     }
+    //?}
 }

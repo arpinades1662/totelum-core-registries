@@ -51,8 +51,18 @@ final class ModWear extends ArmorItem {
     }
     *///?}
 
+    //? if <1.16 {
+    /*boolean isFireproof() {
+        return spec.isFireproof();
+    }
+    *///?}
+
     private static Ingredient repair(ItemSpec s) {
+        //? if >=1.16 {
         return s.repair() == null ? Ingredient.EMPTY : Ingredient.of(Stream.of((ItemStack) ItemImpl.create(s.repair(), 1).raw()));
+        //?} else {
+        /*return s.repair() == null ? Ingredient.EMPTY : Ingredient.of(((ItemStack) ItemImpl.create(s.repair(), 1).raw()).getItem());
+        *///?}
     }
 
     //? if >=1.20.5 {
@@ -117,6 +127,7 @@ final class ModWear extends ArmorItem {
             return 0;
         }
 
+        //? if >=1.16
         @Override
         public float getKnockbackResistance() {
             return 0;

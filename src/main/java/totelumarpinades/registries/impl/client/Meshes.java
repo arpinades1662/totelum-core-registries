@@ -1,7 +1,9 @@
 package totelumarpinades.registries.impl.client;
 
+//? if >=1.15 {
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+//?}
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import totelumarpinades.registries.api.Entry;
@@ -14,7 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-//? if <1.21.4 {
+//? if >=1.15 && <1.21.4 {
 import net.minecraft.client.renderer.MultiBufferSource;
 //?}
 
@@ -53,13 +55,30 @@ public final class Meshes {
         }
     }
 
+    //? if >=1.15 {
     /** Draws an item in its own space. */
     static void draw(ItemMesh mesh, ItemStack stack, ItemMesh.View where, boolean shiny, PoseStack pose, Sheets to, int light, int overlay) {
         boolean near = where.isFirstPerson() || where == ItemMesh.View.GUI;
         mesh.draw(new ItemImpl(stack), where, to.layers(stack, shiny, pose, light, overlay, near ? 0 : 1, false));
     }
 
+    //?} else {
+    /*// Returns false if the item has no mesh. It goes where OpenGL is.
+    public static boolean draw(ItemStack stack) {
+        ItemMesh mesh = of(stack);
+        if (mesh == null) return false;
+        ItemMesh.View where = view(place);
+        mesh.draw(new ItemImpl(stack), where, new Sheets(stack, where.isFirstPerson() || where == ItemMesh.View.GUI ? 0 : 1, false));
+        return true;
+    }
+    *///?}
+
     //? if <1.21.4 {
+    /** Where the item that the game is drawing now is, for the versions that do not say it. */
+    public static String place = "GROUND";
+    //?}
+
+    //? if >=1.15 && <1.21.4 {
     /** Returns false if the item has no mesh. */
     public static boolean draw(ItemStack stack, String view, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         ItemMesh mesh = of(stack);
@@ -89,6 +108,7 @@ public final class Meshes {
         return SMOOTH.contains(stack.getItem()) ? SmoothTexture.changes() : 0;
     }
 
+    //? if >=1.15 {
     /** Blocks to the camera. 0 in the inventory, where things are drawn many times bigger than in the world. */
     static float distance(PoseStack.Pose at, float unit) {
         float[] m = new float[16];
@@ -161,4 +181,5 @@ public final class Meshes {
         out.vertex(pose.pose(), f[i], f[i + 1], f[i + 2]).color(255, 255, 255, 255).uv(f[i + 3], f[i + 4]).uv2(FULL_BRIGHT).endVertex();
         //?}
     }
+    //?}
 }

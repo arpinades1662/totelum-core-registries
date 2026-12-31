@@ -1,7 +1,9 @@
 package totelumarpinades.registries.impl;
 
 import net.minecraft.core.Registry;
+//? if >=1.16 {
 import net.minecraft.resources.ResourceKey;
+//?}
 import net.minecraft.resources.ResourceLocation;
 //? if >=1.19.3 {
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,6 +22,7 @@ public final class Ids {
         //?}
     }
 
+    //? if >=1.16 {
     public static String of(ResourceKey<?> key) {
         //? if >=1.21.11 {
         /*return key.identifier().toString();
@@ -27,6 +30,7 @@ public final class Ids {
         return key.location().toString();
         //?}
     }
+    //?}
 
     /** The registry of registries. Throws if this version of the game does not have it. */
     @SuppressWarnings("unchecked")

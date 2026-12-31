@@ -43,11 +43,13 @@ class Catalogo(carpeta: File) {
     /** Nodos "<mc>-<cargador>" que pide un mod.properties. */
     fun nodos(mod: Map<String, String>): List<String> {
         val pedidas = mod.lista("versiones")
-        val todas = pedidas.isEmpty() || pedidas == listOf("todas")
+        val completas = pedidas == listOf("completas")
+        val todas = completas || pedidas.isEmpty() || pedidas == listOf("todas")
         if (!todas) pedidas.forEach { require(it in versiones) { "mod.properties: la versión $it no está en entorno/versiones" } }
         val cargadores = mod.lista("cargadores").ifEmpty { CARGADORES }
         val excluir = mod.lista("excluir").toSet()
-        return versiones.keys.filter { todas || it in pedidas }
+        // Las marcadas con completas=si solo las ven los mods que las piden: "todas" sigue siendo lo de siempre.
+        return versiones.keys.filter { if (todas) completas || versiones.getValue(it)["completas"] != "si" else it in pedidas }
             .flatMap { mc -> cargadores(mc).filter { it in cargadores }.map { "$mc-$it" } }
             .filter { it !in excluir && it.substringBefore('-') !in excluir }
     }

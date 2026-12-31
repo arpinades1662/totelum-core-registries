@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 //? if >=26.2 {
 /*import net.minecraft.util.LightCoordsUtil;
-*///?} else {
+*///?} elif >=1.15 {
 import net.minecraft.client.renderer.LevelRenderer;
 //?}
 //? if >=1.21.11 {
@@ -104,6 +104,8 @@ final class Lens {
         /*return LightCoordsUtil.getLightCoords(level, at);
         *///?} elif >=26.1 {
         /*return LevelRenderer.getLightCoords(level, at);
+        *///?} elif <1.15 {
+        /*return level.getLightColor(at, 0);
         *///?} else {
         return LevelRenderer.getLightColor(level, at);
         //?}

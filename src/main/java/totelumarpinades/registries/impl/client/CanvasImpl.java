@@ -14,8 +14,10 @@ import totelumarpinades.registries.impl.Ids;
 *///?} elif >=1.20 {
 import net.minecraft.client.gui.GuiGraphics;
 //?} else {
+/*import net.minecraft.client.gui.GuiComponent;
+*///?}
+//? if >=1.16 && <1.20 {
 /*import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.gui.GuiComponent;
 *///?}
 //? if <1.21.2 {
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -49,7 +51,7 @@ public final class CanvasImpl implements Canvas {
     public CanvasImpl(GuiGraphics g) {
         this.g = g;
     }
-    //?} else {
+    //?} elif >=1.16 {
     /*private final PoseStack g;
 
     public CanvasImpl(PoseStack g) {
@@ -162,8 +164,15 @@ public final class CanvasImpl implements Canvas {
         *///?} else {
         if (mc.screen == null || lines.isEmpty()) return;
         //?}
+        //? if >=1.16.2 {
         java.util.List<net.minecraft.util.FormattedCharSequence> all = new java.util.ArrayList<>();
         for (String l : lines) all.add(totelumarpinades.registries.impl.Texts.plain(l).getVisualOrderText());
+        //?} elif >=1.16 {
+        /*java.util.List<net.minecraft.network.chat.FormattedText> all = new java.util.ArrayList<>();
+        for (String l : lines) all.add(totelumarpinades.registries.impl.Texts.plain(l));
+        *///?} else {
+        /*java.util.List<String> all = new java.util.ArrayList<>(lines);
+        *///?}
         //? if >=1.21.6 {
         /*g.setTooltipForNextFrame(font(), all, (int) mc.mouseHandler.getScaledXPos(mc.getWindow()), (int) mc.mouseHandler.getScaledYPos(mc.getWindow()));
         *///?} elif >=1.19.4 {
@@ -174,10 +183,20 @@ public final class CanvasImpl implements Canvas {
     }
 
     //? if <1.19.4 {
-    /*private static java.util.List<net.minecraft.util.FormattedCharSequence> waiting;
+    /*//? if >=1.16.2 {
+    private static java.util.List<net.minecraft.util.FormattedCharSequence> waiting;
+    //?} elif >=1.16 {
+    /^private static java.util.List<net.minecraft.network.chat.FormattedText> waiting;
+    ^///?} else {
+    /^private static java.util.List<String> waiting;
+    ^///?}
 
     // These versions do not keep it for the end of the drawing: what came later would cover it.
+    //? if >=1.16 {
     public static void late(PoseStack g, int mouseX, int mouseY) {
+    //?} else {
+    /^public static void late(int mouseX, int mouseY) {
+    ^///?}
         Minecraft mc = Minecraft.getInstance();
         if (waiting != null && mc.screen != null) mc.screen.renderTooltip(g, waiting, mouseX, mouseY);
         waiting = null;

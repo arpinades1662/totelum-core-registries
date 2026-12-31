@@ -6,6 +6,7 @@ import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.projectile.EntityFishHook;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 
@@ -186,7 +187,7 @@ public final class OldNames {
     static ItemStack stack(String id, int count) {
         String old = OLD.getOrDefault(id, id);
         int cut = old.indexOf('/');
-        Item item = Item.REGISTRY.getObject(new ResourceLocation(cut < 0 ? old : old.substring(0, cut)));
+        Item item = (Item) Item.REGISTRY.getObject(new ResourceLocation(cut < 0 ? old : old.substring(0, cut)));
         return item == null ? ItemStack.EMPTY : new ItemStack(item, count, cut < 0 ? 0 : Integer.parseInt(old.substring(cut + 1)));
     }
 
@@ -195,7 +196,7 @@ public final class OldNames {
         return MODERN.getOrDefault(name + "/" + (stack.getHasSubtypes() || !stack.isItemStackDamageable() ? stack.getMetadata() : 0), name);
     }
 
-    static ResourceLocation entity(String id) {
+    public static ResourceLocation entity(String id) {
         return new ResourceLocation(ENTITIES.getOrDefault(id, id));
     }
 
@@ -214,6 +215,11 @@ public final class OldNames {
     static String particle(String id) {
         String name = id.substring(id.indexOf(':') + 1);
         return PARTICLES.getOrDefault(name, name);
+    }
+
+    /** Null if this version does not have it. */
+    static Potion effect(String id) {
+        return /*? if >=1.9 {*/Potion.REGISTRY.getObject(new ResourceLocation(id))/*?} else {*//*totelumarpinades.registries.old.OnPotion.byName(id)*//*?}*/;
     }
 
     /** Null if this version does not have it. */

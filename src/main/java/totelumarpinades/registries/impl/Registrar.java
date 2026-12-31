@@ -124,17 +124,29 @@ final class Registrar {
         @SuppressWarnings({"unchecked", "rawtypes"})
         @SubscribeEvent
         public void onRegister(RegistryEvent.Register event) {
+            //? if <1.14 {
+            /^String name = Before14.registry(event.getName().toString());
+            ^///?} else {
             String name = event.getName().toString();
+            //?}
             for (Pending<?> p : take(name)) owned(event.getRegistry(), p);
             if (!name.equals("minecraft:item")) return;
             // Registries that Forge does not manage have no event of their own.
             List<String> vanillaOnly = new ArrayList<>();
             synchronized (QUEUE) {
                 for (String id : QUEUE.keySet()) {
-                    if (RegistryManager.ACTIVE.getRegistry(new ResourceLocation(id)) == null) vanillaOnly.add(id);
+                    if (RegistryManager.ACTIVE.getRegistry(new ResourceLocation(forge(id))) == null) vanillaOnly.add(id);
                 }
             }
             for (String id : vanillaOnly) take(id).forEach(Registrar::vanilla);
+        }
+
+        private static String forge(String id) {
+            //? if <1.14 {
+            /^return Before14.forge(id);
+            ^///?} else {
+            return id;
+            //?}
         }
 
         // Forge blames the active mod for each name: it has to be the owner of the entry, not this library.

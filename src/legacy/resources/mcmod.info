@@ -4,7 +4,7 @@
     "name": "${nombre}",
     "description": "${descripcion}",
     "version": "${version}",
-    "mcversion": "1.12.2",
+    "mcversion": "${mc}",
     "url": "${web}",
     "authorList": ["${autor}"],
     "logoFile": "assets/${id}/icon.png"

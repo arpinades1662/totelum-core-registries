@@ -3,6 +3,9 @@ package totelumarpinades.registries.impl;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+//? if <1.9 {
+/*import net.minecraft.entity.SharedMonsterAttributes;
+*///?}
 import net.minecraft.entity.monster.EntityEnderman;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
@@ -36,6 +39,9 @@ public final class EntityHooks {
 
     @SubscribeEvent
     public void onEnter(EntityJoinWorldEvent e) {
+        //? if <1.12.2 {
+        /*if (e.getEntity() instanceof ModCreature) ((ModCreature) e.getEntity()).arrive();
+        *///?}
         if (!e.getWorld().isRemote && e.getEntity() instanceof EntityLivingBase && !(e.getEntity() instanceof EntityPlayer)) NEW.add((EntityLivingBase) e.getEntity());
     }
 
@@ -58,7 +64,7 @@ public final class EntityHooks {
     static EntityEvents.Hit hit(DamageSource s) {
         // Later the breath of the dragon is magic, and the thorns are not.
         boolean magic = s == DamageSource.DRAGON_BREATH || s.isMagicDamage() && !s.getDamageType().equals("thorns");
-        return new EntityEvents.Hit(EntityImpl.orNull(s.getTrueSource()), s.isFireDamage(), s.isProjectile(), magic, s == DamageSource.LIGHTNING_BOLT);
+        return new EntityEvents.Hit(EntityImpl.orNull(s.getTrueSource()), s.isFireDamage(), s.isProjectile(), magic, s != null && s == DamageSource.LIGHTNING_BOLT);
     }
 
     static int air(Entity e) {
@@ -95,8 +101,19 @@ public final class EntityHooks {
     @SubscribeEvent
     public void onTick(LivingEvent.LivingUpdateEvent e) {
         EntityLivingBase who = e.getEntityLiving();
+        /*? if <1.11 {*//*if (who instanceof EntityPlayer) sweep(((EntityPlayer) who).inventory);*//*?}*/
         if (!who.world.isRemote && EntityEvents.ticks(EntityImpl.typeOf(who))) EntityEvents.fireTick(new EntityImpl(who));
     }
+
+    //? if <1.11 {
+    /*// Until 1.11 a stack that runs out stays in its place, with a zero, until someone takes it away.
+    private static void sweep(net.minecraft.entity.player.InventoryPlayer all) {
+        for (int i = 0; i < all.getSizeInventory(); i++) {
+            ItemStack s = all.getStackInSlot(i);
+            if (s != null && s.isEmpty()) all.setInventorySlotContents(i, ItemStack.EMPTY);
+        }
+    }
+    *///?}
 
     @SubscribeEvent
     public void onAttack(LivingAttackEvent e) {
@@ -114,7 +131,24 @@ public final class EntityHooks {
     public void onHurt(LivingHurtEvent e) {
         Float by = scale.remove(e.getEntityLiving());
         if (by != null) e.setAmount(e.getAmount() * by);
+        /*? if <1.9 {*//*e.setAmount(armored(e.getEntityLiving(), e.getSource(), e.getAmount()));*//*?}*/
     }
+
+    //? if <1.9 {
+    /*// Until 1.9 the armor is only what each one wears. The rest is an attribute that everybody gets here, and that counts from here.
+    @SubscribeEvent
+    public void onMake(net.minecraftforge.event.entity.EntityEvent.EntityConstructing e) {
+        if (e.getEntity() instanceof EntityLivingBase) ((EntityLivingBase) e.getEntity()).getAttributeMap().registerAttribute(SharedMonsterAttributes.ARMOR);
+    }
+
+    // The game takes away a part in twenty-five for each point that it wears.
+    private static float armored(EntityLivingBase who, DamageSource s, float amount) {
+        double own = who.getEntityAttribute(SharedMonsterAttributes.ARMOR).getAttributeValue();
+        int worn = who.getTotalArmorValue();
+        if (own <= 0 || worn >= 20 || s.isUnblockable()) return amount;
+        return (float) (amount * (25 - Math.min(20, worn + own)) / (25 - worn));
+    }
+    *///?}
 
     @SubscribeEvent
     public void onDeath(LivingDeathEvent e) {
@@ -133,7 +167,8 @@ public final class EntityHooks {
     /** What it wore or had in its hands. The game drops the very same stacks; saddles and chests fall later. */
     private static boolean carried(EntityLivingBase who, ItemStack stack) {
         for (ItemStack s : who.getEquipmentAndArmor()) if (s == stack) return true;
-        IBlockState block = who instanceof EntityEnderman ? ((EntityEnderman) who).getHeldBlockState() : null;
+        /*? if >=1.8 {*/IBlockState block = who instanceof EntityEnderman ? ((EntityEnderman) who).getHeldBlockState() : null;/*?}*/
+        /*? if <1.8 {*//*IBlockState block = who instanceof EntityEnderman ? ((EntityEnderman) who).getCarriedBlock().getDefaultState() : null;*//*?}*/
         return block != null && stack.getItem() == Item.getItemFromBlock(block.getBlock());
     }
 }

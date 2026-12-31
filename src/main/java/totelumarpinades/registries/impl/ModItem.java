@@ -56,6 +56,13 @@ final class ModItem extends Item {
         this.spec = spec;
     }
 
+    //? if <1.16 {
+    /*// The game does not know about this yet: see EntityHooks.joined.
+    static boolean fireproof(Item item) {
+        return item instanceof ModItem && ((ModItem) item).spec.isFireproof() || item instanceof ModWear && ((ModWear) item).isFireproof();
+    }
+    *///?}
+
     /** What every item needs, block items included. */
     static Item.Properties base(String modId, String name, String tab) {
         Item.Properties p = new Item.Properties();
@@ -71,7 +78,9 @@ final class ModItem extends Item {
         if (s.durability() > 0) p.durability(s.durability());
         else p.stacksTo(s.stackSize());
         p.rarity(Rarity.valueOf(s.rarity().name()));
+        //? if >=1.16
         if (s.isFireproof()) p.fireResistant();
+        //? if >=1.14 {
         if (s.nutrition() > 0) {
             FoodProperties.Builder food = new FoodProperties.Builder().nutrition(s.nutrition());
             //? if >=1.20.5 {
@@ -83,6 +92,7 @@ final class ModItem extends Item {
             //?}
             p.food(food.build());
         }
+        //?}
         //? if >=1.21.2 {
         /*if (s.wearSlot() != null) wear(p, s);
         *///?}
@@ -129,13 +139,59 @@ final class ModItem extends Item {
     *///?} else {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        //? if <1.14 {
+        /*if (spec.use() == null && spec.nutrition() > 0) {
+            boolean hungry = player.canEat(spec.isAlwaysEdible());
+            if (hungry) player.startUsingItem(hand);
+            return new InteractionResultHolder<>(hungry ? InteractionResult.SUCCESS : InteractionResult.FAIL, player.getItemInHand(hand));
+        }
+        *///?}
         if (spec.use() == null) return super.use(level, player, hand);
         ItemStack stack = player.getItemInHand(hand);
+        //? if >=1.15 {
         if (level.isClientSide()) return InteractionResultHolder.success(stack);
         return spec.use().use(new PlayerImpl(player)) ? InteractionResultHolder.consume(stack) : InteractionResultHolder.pass(stack);
+        //?} else {
+        /*return new InteractionResultHolder<>(level.isClientSide() || spec.use().use(new PlayerImpl(player)) ? InteractionResult.SUCCESS : InteractionResult.PASS, stack);
+        *///?}
     }
     //?}
 
+    //? if <1.14 {
+    /*// Food was a class of its own: this is what it did.
+    @Override
+    public int getUseDuration(ItemStack stack) {
+        return spec.nutrition() > 0 ? 32 : super.getUseDuration(stack);
+    }
+
+    @Override
+    public net.minecraft.item.EnumAction getUseAnimation(ItemStack stack) {
+        return spec.nutrition() > 0 ? net.minecraft.item.EnumAction.EAT : super.getUseAnimation(stack);
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity who) {
+        if (spec.nutrition() <= 0) return super.finishUsingItem(stack, level, who);
+        if (who instanceof Player) {
+            Player p = (Player) who;
+            p.getFoodData().eat(spec.nutrition(), spec.saturation());
+            level.playSound(null, p.x, p.y, p.z, net.minecraft.sounds.SoundEvents.PLAYER_BURP, net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, level.random.nextFloat() * 0.1f + 0.9f);
+            p.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
+            if (p instanceof net.minecraft.server.level.ServerPlayer) net.minecraft.advancements.CriteriaTriggers.CONSUME_ITEM.trigger((net.minecraft.server.level.ServerPlayer) p, stack);
+        }
+        stack.shrink(1);
+        return stack;
+    }
+    *///?}
+
+    //? if <1.16 {
+    /*@Override
+    public boolean interactEnemy(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        return interactLivingEntity(stack, player, target, hand) == InteractionResult.SUCCESS;
+    }
+    *///?}
+
+    //? if >=1.16
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (spec.useEntity() == null || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;

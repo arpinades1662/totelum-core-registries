@@ -45,7 +45,7 @@ public final class Hooks {
         Events.PLAYER_LEAVE.fire(l -> l.accept(new PlayerImpl(player)));
     }
 
-    static boolean canBreak(Level level, Player player, BlockPos pos, BlockState state) {
+    public static boolean canBreak(Level level, Player player, BlockPos pos, BlockState state) {
         if (level.isClientSide()) return true;
         return Events.BLOCK_BREAK.allows(l -> l.allow(new PlayerImpl(player), Refs.block(level, pos, state)));
     }

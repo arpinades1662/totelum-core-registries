@@ -12,7 +12,7 @@ public final class Following extends MovingSound {
     private final Entity who;
 
     private Following(SoundEvent sound, Entity who, float volume, float pitch) {
-        super(sound, SoundCategory.NEUTRAL);
+        super(/*? if >=1.9 {*/sound, SoundCategory.NEUTRAL/*?} else {*//*sound.getSoundName()*//*?}*/);
         this.who = who;
         this.volume = volume;
         this.pitch = pitch;
@@ -24,7 +24,7 @@ public final class Following extends MovingSound {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null) return;
         Entity who = mc.world.getEntityByID(id);
-        mc.getSoundHandler().playSound(who == null ? new PositionedSoundRecord(sound, SoundCategory.NEUTRAL, volume, pitch, x, y, z) : new Following(sound, who, volume, pitch));
+        mc.getSoundHandler().playSound(who == null ? new PositionedSoundRecord(/*? if >=1.9 {*/sound, SoundCategory.NEUTRAL/*?} else {*//*sound.getSoundName()*//*?}*/, volume, pitch, x, y, z) : new Following(sound, who, volume, pitch));
     }
 
     @Override

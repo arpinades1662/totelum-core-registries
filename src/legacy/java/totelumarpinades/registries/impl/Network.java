@@ -24,7 +24,59 @@ public final class Network {
         CHANNEL.registerMessage(ToServer.class, Message.class, 0, Side.SERVER);
         CHANNEL.registerMessage(ToClient.class, Message.class, 1, Side.CLIENT);
         CHANNEL.registerMessage(Hears.class, Voice.class, 2, Side.CLIENT);
+        /*? if <1.8 {*//*CHANNEL.registerMessage(Reads.class, Hint.class, 3, Side.CLIENT);*//*?}*/
     }
+
+    /** In the thread of the game: the messages come in another one. */
+    private static void later(MessageContext context, Runnable what) {
+        //? if >=1.8 {
+        FMLCommonHandler.instance().getWorldThread(context.netHandler).addScheduledTask(what);
+        //?} else {
+        /*(context.side == Side.SERVER ? ON_SERVER : ON_CLIENT).add(what);
+        *///?}
+    }
+
+    //? if <1.8 {
+    /*// Nobody did it for the mods yet. Each side empties its own at the beginning of every tick.
+    private static final java.util.Queue<Runnable> ON_SERVER = new java.util.concurrent.ConcurrentLinkedQueue<>(), ON_CLIENT = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    public static void now(Side side) {
+        java.util.Queue<Runnable> all = side == Side.SERVER ? ON_SERVER : ON_CLIENT;
+        for (int left = all.size(); left > 0; left--) {
+            Runnable r = all.poll();
+            if (r != null) r.run();
+        }
+    }
+
+    // What goes over the hotbar, which the game of this version only puts there by itself.
+    public static void hint(net.minecraft.entity.player.EntityPlayerMP who, net.minecraft.util.text.ITextComponent text) {
+        Hint h = new Hint();
+        h.text = net.minecraft.util.text.ITextComponent.Serializer.componentToJson(text);
+        CHANNEL.sendTo(h, who);
+    }
+
+    public static final class Hint implements IMessage {
+        String text;
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            text = net.minecraftforge.fml.common.network.ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            net.minecraftforge.fml.common.network.ByteBufUtils.writeUTF8String(buf, text);
+        }
+    }
+
+    public static final class Reads implements IMessageHandler<Hint, IMessage> {
+        @Override
+        public IMessage onMessage(Hint h, MessageContext context) {
+            later(context, () -> totelumarpinades.registries.impl.client.ClientBridgeImpl.hint(h.text));
+            return null;
+        }
+    }
+    *///?}
 
     /** Everyone near hears a sound that goes with the one who makes it. In 1.12.2 the game can only leave them at a place. */
     static void follow(Entity who, String id, float volume, float pitch) {
@@ -93,8 +145,7 @@ public final class Network {
     public static final class ToServer implements IMessageHandler<Message, IMessage> {
         @Override
         public IMessage onMessage(Message m, MessageContext context) {
-            FMLCommonHandler.instance().getWorldThread(context.netHandler).addScheduledTask(
-                    () -> Channel.receiveOnServer(new PlayerImpl(context.getServerHandler().player), m.data));
+            later(context, () -> Channel.receiveOnServer(new PlayerImpl(context.getServerHandler().player), m.data));
             return null;
         }
     }
@@ -102,8 +153,7 @@ public final class Network {
     public static final class ToClient implements IMessageHandler<Message, IMessage> {
         @Override
         public IMessage onMessage(Message m, MessageContext context) {
-            FMLCommonHandler.instance().getWorldThread(context.netHandler).addScheduledTask(
-                    () -> Channel.receiveOnClient(m.data));
+            later(context, () -> Channel.receiveOnClient(m.data));
             return null;
         }
     }
@@ -112,8 +162,7 @@ public final class Network {
         @Override
         public IMessage onMessage(Voice v, MessageContext context) {
             SoundEvent sound = SoundEvent.REGISTRY.getObjectById(v.sound);
-            if (sound != null) FMLCommonHandler.instance().getWorldThread(context.netHandler).addScheduledTask(
-                    () -> Following.play(v.who, sound, v.x, v.y, v.z, v.volume, v.pitch));
+            if (sound != null) later(context, () -> Following.play(v.who, sound, v.x, v.y, v.z, v.volume, v.pitch));
             return null;
         }
     }

@@ -5,7 +5,9 @@ import net.minecraft.client.renderer.GlStateManager;
 import org.lwjgl.input.Mouse;
 import totelumarpinades.registries.api.client.UiScreen;
 
+//? if >=1.8 {
 import java.io.IOException;
+//?}
 
 /** The Minecraft screen that carries a {@link UiScreen}. What the game gives it when drawing is the time since the last frame, not the part of a tick. */
 final class HostScreen extends GuiScreen {
@@ -58,12 +60,12 @@ final class HostScreen extends GuiScreen {
     }
 
     @Override
-    protected void keyTyped(char typed, int code) throws IOException {
+    protected void keyTyped(char typed, int code)/*? if >=1.8 {*/ throws IOException/*?}*/ {
         if (!ui.key(KeyNames.name(code))) super.keyTyped(typed, code);
     }
 
     @Override
-    public void handleMouseInput() throws IOException {
+    public void handleMouseInput()/*? if >=1.8 {*/ throws IOException/*?}*/ {
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
         if (wheel != 0) ui.scroll(Mouse.getEventX() * width / (double) mc.displayWidth, height - Mouse.getEventY() * height / (double) mc.displayHeight - 1, wheel / 120.0);

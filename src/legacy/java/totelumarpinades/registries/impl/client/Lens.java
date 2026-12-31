@@ -52,7 +52,7 @@ final class Lens {
 
     /** In the last frame that has been drawn, or the one that is being drawn. */
     static Vec3d at() {
-        RenderManager m = Minecraft.getMinecraft().getRenderManager();
+        RenderManager m = /*? if >=1.8 {*/Minecraft.getMinecraft().getRenderManager()/*?} else {*//*RenderManager.instance*//*?}*/;
         return ActiveRenderInfo.getCameraPosition().add(m.viewerPosX, m.viewerPosY, m.viewerPosZ);
     }
 

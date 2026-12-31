@@ -21,7 +21,9 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.monster.EntityIronGolem;
+//? if >=1.8 {
 import net.minecraft.entity.player.EnumPlayerModelParts;
+//?}
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.ResourceLocation;
@@ -32,7 +34,9 @@ import net.minecraftforge.client.event.FOVUpdateEvent;
 import net.minecraftforge.client.event.GuiContainerEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.InputUpdateEvent;
+//? if >=1.8 {
 import net.minecraftforge.client.event.ModelBakeEvent;
+//?}
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
@@ -87,9 +91,14 @@ public final class ClientBridgeImpl implements ClientBridge {
 
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
+        //? if <1.12.2 {
+        /*Strides.place();
+        *///?}
+        /*? if <1.8 {*//*if (e.phase == TickEvent.Phase.START) totelumarpinades.registries.impl.Network.now(net.minecraftforge.fml.relauncher.Side.CLIENT);*//*?}*/
         if (e.phase != TickEvent.Phase.END) return;
         if (reloaded) {
             reloaded = false;
+            /*? if <1.8 {*//*Meshes.forget();*//*?}*/
             SmoothTexture.forget();
             Client.RESOURCES_RELOADED.fire(Runnable::run);
         }
@@ -176,6 +185,7 @@ public final class ClientBridgeImpl implements ClientBridge {
 
     @SubscribeEvent
     public void onScreenDrawn(GuiScreenEvent.DrawScreenEvent.Post e) {
+        /*? if <1.12 {*//*Foregrounds.send(e.getGui(), e.getMouseX(), e.getMouseY());*//*?}*/
         CanvasImpl.late(e.getGui(), e.getMouseX(), e.getMouseY());
     }
 
@@ -242,7 +252,7 @@ public final class ClientBridgeImpl implements ClientBridge {
     @SubscribeEvent
     public void onInteract(PlayerInteractEvent e) {
         if (!e.getWorld().isRemote || !e.isCancelable() || Client.controlOf(new ItemImpl(e.getEntityPlayer().getHeldItemMainhand())) == null) return;
-        if (e instanceof PlayerInteractEvent.RightClickBlock && looksAtUsable()) return;
+        if (/*? if >=1.9 {*/e instanceof PlayerInteractEvent.RightClickBlock/*?} else {*//*e.action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK*//*?}*/ && looksAtUsable()) return;
         e.setCanceled(true);
         e.setCancellationResult(EnumActionResult.FAIL);
     }
@@ -263,15 +273,35 @@ public final class ClientBridgeImpl implements ClientBridge {
     @SubscribeEvent
     public void onPose(RenderLivingEvent.Pre<?> e) {
         if (!(e.getRenderer() instanceof RenderPlayer) || Client.controlOf(new ItemImpl(e.getEntity().getHeldItemMainhand())) == null) return;
-        ModelBiped model = ((RenderPlayer) e.getRenderer()).getMainModel();
+        /*? if >=1.8 {*/ModelBiped model = (ModelBiped) ((RenderPlayer) e.getRenderer()).getMainModel();/*?}*/
+        //? if >=1.9 {
         if (e.getEntity().getPrimaryHand() == EnumHandSide.RIGHT) model.rightArmPose = ModelBiped.ArmPose.BOW_AND_ARROW;
         else model.leftArmPose = ModelBiped.ArmPose.BOW_AND_ARROW;
+        //?} else if >=1.8 {
+        /*model.aimedBow = true;
+        *///?} else {
+        /*RenderPlayer r = (RenderPlayer) e.getRenderer();
+        r.modelBipedMain.aimedBow = r.modelArmor.aimedBow = r.modelArmorChestplate.aimedBow = true;
+        *///?}
     }
 
+    //? if >=1.8 {
     @SubscribeEvent
     public void onBake(ModelBakeEvent e) {
         Meshes.bake(e);
     }
+    //?} else {
+    /*@SubscribeEvent
+    public void onFrame(net.minecraftforge.client.event.RenderItemInFrameEvent e) {
+        Meshes.frame(e);
+    }
+
+    // Over the bar with the items, for a while. Only the discs of music used it.
+    public static void hint(String json) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.ingameGUI != null) mc.ingameGUI.setOverlayMessage(net.minecraft.util.text.ITextComponent.Serializer.jsonToComponent(json).getFormattedText(), false);
+    }
+    *///?}
 
     @Override
     public KeyRef key(String modId, String name, String defaultKey) {
@@ -335,8 +365,8 @@ public final class ClientBridgeImpl implements ClientBridge {
 
     @Override
     public Pixels readTexture(String id) {
-        try (IResource r = Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation(id))) {
-            return Pixels.read(r.getInputStream());
+        try (java.io.InputStream in = Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation(id)).getInputStream()) {
+            return Pixels.read(in);
         } catch (IOException e) {
             return null;
         }
@@ -350,7 +380,7 @@ public final class ClientBridgeImpl implements ClientBridge {
 
     private static final class Golem extends RenderIronGolem {
         Golem(RenderManager manager) {
-            super(manager);
+            super(/*? if >=1.8 {*/manager/*?}*/);
         }
 
         @Override
@@ -393,8 +423,12 @@ public final class ClientBridgeImpl implements ClientBridge {
     public void sound(String id, float volume, float pitch) {
         Minecraft mc = Minecraft.getMinecraft();
         SoundEvent sound = OldNames.sound(id);
+        //? if >=1.9 {
         if (sound != null) mc.getSoundHandler().playSound(new PositionedSoundRecord(sound.getSoundName(), SoundCategory.PLAYERS, volume, pitch, false, 0,
                 ISound.AttenuationType.NONE, 0, 0, 0));
+        //?} else {
+        /*if (sound != null) mc.getSoundHandler().playSound(new Plain(sound.getSoundName(), volume, pitch));
+        *///?}
     }
 
     @Override
@@ -422,7 +456,8 @@ public final class ClientBridgeImpl implements ClientBridge {
     @Override
     public Skin skin() {
         EntityPlayerSP p = Minecraft.getMinecraft().player;
-        return p == null ? null : new Skin(p.getLocationSkin().toString(), p.getSkinType().equals("slim"), p.isWearing(EnumPlayerModelParts.RIGHT_SLEEVE), p.isWearing(EnumPlayerModelParts.LEFT_SLEEVE));
+        /*? if <1.8 {*//*if (p != null) return new Skin(OldSkin.of(p.getLocationSkin()), false, false, false);*//*?}*/
+        return /*? if >=1.8 {*/p == null ? null : new Skin(p.getLocationSkin().toString(), p.getSkinType().equals("slim"), p.isWearing(EnumPlayerModelParts.RIGHT_SLEEVE), p.isWearing(EnumPlayerModelParts.LEFT_SLEEVE))/*?} else {*//*null*//*?}*/;
     }
 
     @Override

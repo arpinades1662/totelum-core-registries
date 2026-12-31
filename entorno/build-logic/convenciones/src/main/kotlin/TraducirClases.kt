@@ -20,13 +20,32 @@ import java.util.zip.GZIPInputStream
 abstract class TraducirClases : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val fuentes: ConfigurableFileCollection
     /** client_mappings.txt de Mojang: nombre de Mojang -> ofuscado. */
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val mojang: RegularFileProperty
+    @get:Optional @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val mojang: RegularFileProperty
     /** Tabla de ForgeGradle: nombre de MCP -> ofuscado. */
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val mcp: RegularFileProperty
+    @get:Optional @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val mcp: RegularFileProperty
+    /** En lugar de las dos anteriores, la tabla ya hecha: nombre de Mojang -> nombre de MCP. */
+    @get:Optional @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val hecha: RegularFileProperty
     @get:OutputDirectory abstract val salida: DirectoryProperty
 
     @TaskAction
     fun ejecutar() {
+        val clases = if (hecha.isPresent) hecha.get().asFile.readLines().filter { it.isNotEmpty() }.associate { it.substringBefore(' ') to it.substringAfter(' ') } else tablas()
+        if (clases.size < 1000) throw GradleException("Tablas de nombres incompletas: ${clases.size} clases")
+
+        if (fuentes.asFileTree.none { it.extension == "java" }) throw GradleException("No hay código que traducir en ${fuentes.files}")
+
+        val raiz = salida.get().asFile
+        raiz.deleteRecursively()
+        raiz.mkdirs()
+        for (dir in fuentes.files.filter(File::isDirectory)) dir.walkTopDown().filter { it.isFile }.forEach { origen ->
+            val destino = raiz.resolve(origen.relativeTo(dir).path)
+            destino.parentFile.mkdirs()
+            if (origen.extension == "java") destino.writeText(traducir(origen.readText(), clases, origen.name))
+            else origen.copyTo(destino, true)
+        }
+    }
+
+    private fun tablas(): Map<String, String> {
         val obfAMcp = HashMap<String, String>()
         val tabla = mcp.get().asFile
         (if (tabla.name.endsWith(".gz")) GZIPInputStream(tabla.inputStream()) else tabla.inputStream()).bufferedReader().useLines { ls ->
@@ -43,19 +62,7 @@ abstract class TraducirClases : DefaultTask() {
                 obfAMcp[obf.replace('.', '/')]?.let { clases[moj] = it.replace('/', '.') }
             }
         }
-        if (clases.size < 1000) throw GradleException("Tablas de nombres incompletas: ${clases.size} clases")
-
-        if (fuentes.asFileTree.none { it.extension == "java" }) throw GradleException("No hay código que traducir en ${fuentes.files}")
-
-        val raiz = salida.get().asFile
-        raiz.deleteRecursively()
-        raiz.mkdirs()
-        for (dir in fuentes.files.filter(File::isDirectory)) dir.walkTopDown().filter { it.isFile }.forEach { origen ->
-            val destino = raiz.resolve(origen.relativeTo(dir).path)
-            destino.parentFile.mkdirs()
-            if (origen.extension == "java") destino.writeText(traducir(origen.readText(), clases, origen.name))
-            else origen.copyTo(destino, true)
-        }
+        return clases
     }
 
     private fun traducir(texto: String, clases: Map<String, String>, archivo: String): String {
